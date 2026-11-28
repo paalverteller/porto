@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,6 +9,17 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Signing: android/keystore.properties locally, PORTO_* environment variables in CI.
+// With neither present the release APK is built unsigned and the build still succeeds.
+val keystoreProps = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
+fun signingValue(property: String, env: String): String? =
+    keystoreProps.getProperty(property)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(env)?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.example.viewer"
     compileSdk = providers.gradleProperty("porto.compileSdk").get().toInt()
@@ -14,17 +27,37 @@ android {
         applicationId = providers.gradleProperty("porto.applicationId").get()
         minSdk = providers.gradleProperty("porto.minSdk").get().toInt()
         targetSdk = providers.gradleProperty("porto.targetSdk").get().toInt()
+        // CI overrides both: -Pporto.versionCode=<run number> -Pporto.versionName=<tag>
         versionCode = providers.gradleProperty("porto.versionCode").get().toInt()
         versionName = providers.gradleProperty("porto.versionName").get()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    val releaseKeystore = signingValue("storeFile", "PORTO_KEYSTORE_FILE")
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = rootProject.file(releaseKeystore)
+                storePassword = signingValue("storePassword", "PORTO_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "PORTO_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "PORTO_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        // Debug installs next to release.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
     compileOptions {
@@ -63,6 +96,7 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.window)
+    implementation(libs.androidx.room.runtime)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
@@ -76,8 +110,4 @@ dependencies {
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
-}
-
-ksp {
-    arg("room.schemaLocation", "${projectDir}/schemas")
 }

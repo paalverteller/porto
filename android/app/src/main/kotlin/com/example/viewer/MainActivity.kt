@@ -4,34 +4,42 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.viewer.core.designsystem.PortoTheme
 import com.example.viewer.ui.PortoHome
+import com.example.viewer.ui.ViewerScreen
+import com.example.viewer.ui.ViewerState
+import com.example.viewer.ui.ViewerViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    private val viewModel: ViewerViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) {
+            readIncoming(intent)?.let(viewModel::open)
+        }
         setContent {
             PortoTheme {
-                PortoRoot(readIncoming(intent))
+                PortoRoot(viewModel)
             }
         }
     }
@@ -39,6 +47,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        readIncoming(intent)?.let(viewModel::open)
     }
 
     private fun readIncoming(intent: Intent?): Uri? {
@@ -52,17 +61,18 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun PortoRoot(incoming: Uri?) {
-    var route by remember { mutableStateOf(if (incoming == null) "home" else "viewer") }
+private fun PortoRoot(viewModel: ViewerViewModel) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.open(uri)
+    }
+    BackHandler(enabled = state != ViewerState.Idle) { viewModel.close() }
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            when (route) {
-                "home" -> PortoHome(onOpen = { route = "viewer" })
-                else -> Text(
-                    text = stringResource(R.string.opening),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(padding),
-                )
+            if (state == ViewerState.Idle) {
+                PortoHome(onOpen = { picker.launch(arrayOf("*/*")) })
+            } else {
+                ViewerScreen(state = state, onBack = viewModel::close)
             }
         }
     }

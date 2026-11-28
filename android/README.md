@@ -1,8 +1,7 @@
-# Порто
+# Porto (Android app)
 
 Offline document viewer for Android. No `INTERNET` permission, no ads, no accounts.
-
-The phone app lives in this directory. The browser preview at the repository root is the same reading experience (home, viewer, settings, about, beta report) so it can be tried without an Android SDK.
+Repository overview: [`../README.md`](../README.md). Current state: [`../HANDOFF.md`](../HANDOFF.md).
 
 ## Requirements
 
@@ -13,19 +12,28 @@ The phone app lives in this directory. The browser preview at the repository roo
 ## Build
 
 ```bash
-cd android
 ./gradlew :core:model:test
-./gradlew :app:assembleDebug
-./gradlew assembleRelease
+./gradlew :app:assembleDebug     # app/build/outputs/apk/debug/
+./gradlew assembleRelease        # app/build/outputs/apk/release/ (signed if signing is configured)
 ```
 
-Release APK: `app/build/outputs/apk/release/`.
+## Versioning
+
+`gradle.properties` holds `porto.versionName` / `porto.versionCode` for local builds.
+CI overrides them: the version name comes from the tag (`v0.9.1-beta` -> `0.9.1-beta`) and the
+version code from the workflow run number. Debug builds use the id suffix `.debug`.
+
+## Signing
+
+Locally: copy `keystore.properties.example` to `keystore.properties` and fill it in.
+CI: repository secrets `PORTO_KEYSTORE_B64`, `PORTO_KEYSTORE_PASSWORD`, `PORTO_KEY_ALIAS`,
+`PORTO_KEY_PASSWORD`. Create a keystore with `bash scripts/make-keystore.sh`.
+Without any of this the release APK is unsigned (it cannot be installed).
 
 ## CI
 
-- [`.github/workflows/debug.yml`](../.github/workflows/debug.yml) — unit tests and debug APK
-- [`.github/workflows/release.yml`](../.github/workflows/release.yml) — unsigned release, permission gate, dependency denylist, 16 KB ELF alignment
-- [`.github/workflows/build.yml`](../.github/workflows/build.yml) — tests, lint, detekt, the same gates
+- [`debug.yml`](../.github/workflows/debug.yml) - every push/PR: debug APK; tests, lint, detekt, gates
+- [`release.yml`](../.github/workflows/release.yml) - tag `v*`: signed release, gates, GitHub Release
 
 ## Gates
 
@@ -39,4 +47,4 @@ zipalign -c -P 16 -v 4 app/build/outputs/apk/release/*.apk
 
 `INTERNET` is never allowlisted. See [DECISIONS.md](docs/DECISIONS.md) and [BUILD_REPORT.md](docs/BUILD_REPORT.md).
 
-Application id is `com.example.viewer` until you change `porto.applicationId` in `gradle.properties`.
+The application id is `com.example.viewer` until you change `porto.applicationId` in `gradle.properties`.

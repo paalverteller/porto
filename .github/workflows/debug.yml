@@ -2,6 +2,7 @@ name: Android debug
 
 on:
   push:
+    branches: ["**"]
     paths:
       - "android/**"
       - ".github/workflows/debug.yml"
@@ -11,9 +12,18 @@ on:
       - ".github/workflows/debug.yml"
   workflow_dispatch:
 
+concurrency:
+  group: debug-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
-  debug:
+  apk:
+    name: Debug APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: android
@@ -24,13 +34,54 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: android-actions/setup-android@v3
-      - name: SDK
+      - name: SDK packages
         run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Unit tests and debug APK
-        run: ./gradlew :core:model:test :app:assembleDebug --stacktrace
+      - name: Build debug APK
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug -Pporto.versionCode=${{ github.run_number }} --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: porto-debug-apk
+          name: porto-debug-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
+
+  checks:
+    name: Tests, lint, gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: SDK packages
+        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, lint, detekt
+        run: |
+          chmod +x gradlew
+          ./gradlew :core:model:test lint detekt --stacktrace
+      - name: Gates
+        if: ${{ !cancelled() }}
+        run: |
+          bash scripts/ui-literals.sh
+          bash scripts/cjk-check.sh
+          bash scripts/check-deps.sh
+      - name: Upload reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: porto-reports-${{ github.run_number }}
+          path: |
+            android/**/build/reports/
+            android/**/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

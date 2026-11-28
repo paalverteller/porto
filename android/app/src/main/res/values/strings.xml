@@ -5,7 +5,7 @@
     <string name="home_search_hint">Поиск по файлам</string>
     <string name="home_open_file">Открыть файл</string>
     <string name="home_empty_title">Пока пусто. Откройте первый файл</string>
-    <string name="home_empty_formats">Поддерживаются: TXT, LOG, MD, JSON, XML, CSV, TSV, PDF, FB2, EPUB</string>
+    <string name="home_empty_formats">Поддерживаются: TXT, LOG, MD, JSON, XML, CSV, TSV, HTML, PDF, FB2, EPUB</string>
     <string name="home_recent">Недавние</string>
     <string name="file_unavailable">Файл недоступен</string>
     <string name="choose_again">Выбрать заново</string>
@@ -36,4 +36,5 @@
     <string name="hint_title">Открывать файлы в Порто сразу?</string>
     <string name="hint_body">В окне выбора приложения нажмите «Порто», затем «Всегда».</string>
     <string name="hint_later">Не сейчас</string>
+    <string name="viewer_truncated">Показана только начальная часть файла</string>
 </resources>

@@ -1,0 +1,151 @@
+package com.example.viewer.ui
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.viewer.MainActivity
+import com.example.viewer.R
+
+@Composable
+fun ViewerScreen(state: ViewerState, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize()) {
+        ViewerHeader(title = titleOf(state), onBack = onBack)
+        when (state) {
+            is ViewerState.Text -> TextBody(state)
+            is ViewerState.External -> ExternalBody(state)
+            ViewerState.Failed -> MessageBody(stringResource(R.string.err_generic))
+            else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+    }
+}
+
+private fun titleOf(state: ViewerState): String = when (state) {
+    is ViewerState.Text -> state.name
+    is ViewerState.External -> state.name
+    else -> ""
+}
+
+// The title is one line with an ellipsis, so a long file name can never push the back button off screen.
+@Composable
+private fun ViewerHeader(title: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextButton(onClick = onBack) { Text(stringResource(R.string.viewer_back)) }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
+        )
+    }
+}
+
+// Long lines wrap inside the screen width; there is no horizontal overflow.
+@Composable
+private fun TextBody(state: ViewerState.Text) {
+    val family = if (state.monospace) FontFamily.Monospace else FontFamily.Default
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        if (state.truncated) {
+            item {
+                Text(
+                    text = stringResource(R.string.viewer_truncated),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+        }
+        items(state.lines) { line ->
+            Text(
+                text = line.ifEmpty { " " },
+                style = MaterialTheme.typography.bodyLarge,
+                fontFamily = family,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExternalBody(state: ViewerState.External) {
+    val context = LocalContext.current
+    var failed by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(text = stringResource(R.string.err_unsupported), style = MaterialTheme.typography.headlineSmall)
+        Button(onClick = { failed = !openExternally(context, state) }) {
+            Text(stringResource(R.string.open_in_other))
+        }
+        if (failed) {
+            Text(text = stringResource(R.string.err_generic), color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+@Composable
+private fun MessageBody(text: String) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+    ) {
+        Text(text = text, style = MaterialTheme.typography.headlineSmall)
+    }
+}
+
+// Hands the file to another app, excluding Porto itself from the chooser.
+private fun openExternally(context: Context, state: ViewerState.External): Boolean {
+    val view = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(state.uri, state.mime ?: "*/*")
+        clipData = ClipData.newRawUri("", state.uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val chooser = Intent.createChooser(view, null).apply {
+        putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java)))
+    }
+    return try {
+        context.startActivity(chooser)
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    }
+}

@@ -1,0 +1,116 @@
+package com.example.viewer.ui
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.viewer.core.io.IoDispatcher
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
+
+sealed interface ViewerState {
+    data object Idle : ViewerState
+    data object Loading : ViewerState
+    data object Failed : ViewerState
+    data class Text(
+        val name: String,
+        val lines: List<String>,
+        val monospace: Boolean,
+        val truncated: Boolean,
+    ) : ViewerState
+    data class External(val uri: Uri, val name: String, val mime: String?) : ViewerState
+}
+
+// INTERIM viewer: shows text-like files as plain source (first 2 MB). Replace with the
+// engine-based viewer (see HANDOFF.md) and delete this class.
+@HiltViewModel
+class ViewerViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    @IoDispatcher private val io: CoroutineDispatcher,
+) : ViewModel() {
+    private val mutable = MutableStateFlow<ViewerState>(ViewerState.Idle)
+    val state: StateFlow<ViewerState> = mutable.asStateFlow()
+    private var job: Job? = null
+
+    fun open(uri: Uri) {
+        job?.cancel()
+        mutable.value = ViewerState.Loading
+        job = viewModelScope.launch {
+            mutable.value = withContext(io) { load(uri) }
+        }
+    }
+
+    fun close() {
+        job?.cancel()
+        mutable.value = ViewerState.Idle
+    }
+
+    private fun load(uri: Uri): ViewerState {
+        return try {
+            val resolver = context.contentResolver
+            val mime = resolver.getType(uri)
+            val name = displayName(uri)
+            val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+            if (!isTextLike(ext, mime)) return ViewerState.External(uri, name, mime)
+            val buffer = ByteArray(MAX_BYTES + 1)
+            var read = 0
+            val stream = resolver.openInputStream(uri) ?: return ViewerState.Failed
+            stream.use { input ->
+                while (read < buffer.size) {
+                    val n = input.read(buffer, read, buffer.size - read)
+                    if (n < 0) break
+                    read += n
+                }
+            }
+            val text = String(buffer, 0, minOf(read, MAX_BYTES), Charsets.UTF_8)
+            val lines = text.lineSequence()
+                .flatMap { line -> if (line.isEmpty()) sequenceOf("") else line.chunked(MAX_LINE).asSequence() }
+                .toList()
+            ViewerState.Text(name, lines, ext in MONO_EXT, read > MAX_BYTES)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ViewerState.Failed
+        }
+    }
+
+    private fun isTextLike(ext: String, mime: String?): Boolean {
+        if (ext in TEXT_EXT) return true
+        if (mime == null) return false
+        return mime.startsWith("text/") || mime in TEXT_MIME
+    }
+
+    private fun displayName(uri: Uri): String {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (column >= 0) cursor.getString(column)?.let { return it }
+            }
+        }
+        return uri.lastPathSegment.orEmpty()
+    }
+
+    private companion object {
+        const val MAX_BYTES = 2 * 1024 * 1024
+        const val MAX_LINE = 2000
+        val TEXT_EXT = setOf(
+            "txt", "log", "md", "markdown", "json", "xml", "csv", "tsv", "html", "htm", "xhtml",
+            "yaml", "yml", "toml", "ini", "cfg", "conf", "srt", "vtt",
+        )
+        val MONO_EXT = setOf(
+            "json", "xml", "csv", "tsv", "log", "html", "htm", "xhtml", "yaml", "yml", "toml", "ini", "cfg", "conf",
+        )
+        val TEXT_MIME = setOf("application/json", "application/xml")
+    }
+}
