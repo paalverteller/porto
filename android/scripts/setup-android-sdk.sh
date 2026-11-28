@@ -12,6 +12,6 @@ if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
   rm -rf "$tmp"
 fi
 yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses >/dev/null || true
-"$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+"$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platforms;android-37.1" "build-tools;36.0.0" "platform-tools"
 echo "export ANDROID_HOME=$SDK" >> "$HOME/.bashrc"
 echo "SDK ready at $SDK"

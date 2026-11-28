@@ -7,7 +7,11 @@ plugins {
 
 android {
     namespace = "com.example.viewer.engine.code"
-    compileSdk = providers.gradleProperty("porto.compileSdk").get().toInt()
+    compileSdk {
+        version = release(providers.gradleProperty("porto.compileSdk").get().toInt()) {
+            minorApiLevel = providers.gradleProperty("porto.compileSdkMinor").get().toInt()
+        }
+    }
     defaultConfig {
         minSdk = providers.gradleProperty("porto.minSdk").get().toInt()
     }

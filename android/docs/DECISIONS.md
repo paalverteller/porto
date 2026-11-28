@@ -6,9 +6,9 @@ The merged manifest must not contain `android.permission.INTERNET`. `scripts/che
 
 There is no HTTP client, Firebase, Play Services, WorkManager, or Coil network artifact. Images inside EPUB/FB2 are decoded from the local archive only.
 
-## `compileSdk 37` and PDF
+## `compileSdk 37.1` and PDF
 
-PDF uses `androidx.pdf` 1.0.0-beta01 (the latest release as of 2026-08-26) with `SandboxedPdfLoader`. That artifact requires `compileSdk 37`. `targetSdk` stays 36. `minSdk` is 30.
+PDF uses `androidx.pdf` 1.0.0-beta01 (the latest release as of 2026-08-26) with `SandboxedPdfLoader`. Compose 1.13 (BOM 2026.11.01) requires `compileSdk 37.1`, set with `porto.compileSdk=37` and `porto.compileSdkMinor=1`. `targetSdk` stays 36. `minSdk` is 30.
 
 In-document PDF search is enabled only when Android 12 extension level is at least 13. Otherwise the search control is hidden. There is no fallback that needs the network.
 

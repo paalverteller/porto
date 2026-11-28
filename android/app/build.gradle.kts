@@ -22,7 +22,11 @@ fun signingValue(property: String, env: String): String? =
 
 android {
     namespace = "com.example.viewer"
-    compileSdk = providers.gradleProperty("porto.compileSdk").get().toInt()
+    compileSdk {
+        version = release(providers.gradleProperty("porto.compileSdk").get().toInt()) {
+            minorApiLevel = providers.gradleProperty("porto.compileSdkMinor").get().toInt()
+        }
+    }
     defaultConfig {
         applicationId = providers.gradleProperty("porto.applicationId").get()
         minSdk = providers.gradleProperty("porto.minSdk").get().toInt()

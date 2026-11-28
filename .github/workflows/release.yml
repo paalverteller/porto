@@ -1,16 +1,24 @@
 name: Android release
 
-# Push a tag such as v0.9.1-beta to publish a signed APK.
-# Required repository secrets: PORTO_KEYSTORE_B64, PORTO_KEYSTORE_PASSWORD,
+# Manual only: Actions tab > "Android release" > Run workflow > enter the version.
+# Creates the tag v<version> and a GitHub Release with the signed APK and its SHA-256.
+# Needs the repository secrets PORTO_KEYSTORE_B64, PORTO_KEYSTORE_PASSWORD,
 # PORTO_KEY_ALIAS, PORTO_KEY_PASSWORD (see docs/SIGNING.md).
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the leading v, for example 0.9.1-beta or 1.0.0"
+        required: true
+        type: string
+      notes:
+        description: "Release notes (optional; commit-based notes are added automatically)"
+        required: false
+        type: string
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 permissions:
@@ -35,21 +43,26 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
           echo "Using $SDKM"
-          yes | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37" "build-tools;36.0.0"
+          printf 'y\n%.0s' {1..50} | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E 'platforms;android-3[67]|build-tools;3[67]' || true
+          "$SDKM" --sdk_root="$SDK_ROOT" --install "build-tools;36.0.0"
+          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37.1" \
+            || echo "::warning::Could not install platforms;android-37.1 by name; the Android Gradle plugin will try to download it."
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           dirname "$SDKM" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Resolve version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            NAME="${GITHUB_REF_NAME#v}"
-          else
-            NAME="$(grep '^porto.versionName=' gradle.properties | cut -d= -f2)"
-          fi
+          NAME="${INPUT_VERSION#v}"
           if ! [[ "$NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-            echo "::error::'$NAME' is not a valid version (expected 1.2.3 or 1.2.3-beta)"
+            echo "::error::'$INPUT_VERSION' is not a valid version (expected 1.2.3 or 1.2.3-beta)"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$NAME" > /dev/null 2>&1; then
+            echo "::error::Tag v$NAME already exists. Choose a new version."
             exit 1
           fi
           APP_ID="$(grep '^porto.applicationId=' gradle.properties | cut -d= -f2)"
@@ -65,7 +78,7 @@ jobs:
           esac
           echo "NAME=$NAME" >> "$GITHUB_ENV"
           echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
-          echo "Version $NAME, code ${{ github.run_number }}, application id $APP_ID"
+          echo "Releasing $NAME (version code ${{ github.run_number }}, application id $APP_ID)"
 
       - name: Restore keystore
         env:
@@ -92,32 +105,41 @@ jobs:
 
       - name: Gates
         run: |
-          BT="$ANDROID_HOME/build-tools/36.0.0"
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
           APK="$(ls app/build/outputs/apk/release/*.apk)"
           bash scripts/check-permissions.sh "$APK"
           bash scripts/check-deps.sh
           "$BT/zipalign" -c -P 16 -v 4 "$APK"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
 
-      - name: Signing summary
-        run: |
-          BT="$ANDROID_HOME/build-tools/36.0.0"
-          APK="$(ls app/build/outputs/apk/release/*.apk)"
-          {
-            echo "### Signing certificate (needed to register the app with Google)"
-            echo
-            echo "Package: \`$(apkanalyzer manifest application-id "$APK")\`"
-            echo
-            echo '```'
-            "$BT/apksigner" verify --print-certs "$APK" | grep -E 'Signer #1 certificate (DN|SHA-256)'
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
-
       - name: Name and checksum
         run: |
           mkdir -p dist
           cp "$(ls app/build/outputs/apk/release/*.apk)" "dist/porto-$NAME.apk"
           (cd dist && sha256sum "porto-$NAME.apk" > "porto-$NAME.apk.sha256" && cat "porto-$NAME.apk.sha256")
+
+      - name: Release notes
+        env:
+          USER_NOTES: ${{ inputs.notes }}
+        run: |
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
+          APK="dist/porto-$NAME.apk"
+          PKG="$(apkanalyzer manifest application-id "$APK")"
+          APK_SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+          CERT_SHA="$("$BT/apksigner" verify --print-certs "$APK" | sed -n 's/.*Signer #1 certificate SHA-256 digest: //p')"
+          {
+            if [ -n "$USER_NOTES" ]; then printf '%s\n\n' "$USER_NOTES"; fi
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Version | $NAME (version code ${{ github.run_number }}) |"
+            echo "| Package | \`$PKG\` |"
+            echo "| APK SHA-256 | \`$APK_SHA\` |"
+            echo "| Signing certificate SHA-256 | \`$CERT_SHA\` |"
+            echo "| Commit | \`${GITHUB_SHA::7}\` |"
+            echo
+            echo "Install: download the APK, compare its SHA-256 with the value above, open it on the phone."
+          } > "$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/release-notes.md" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -126,14 +148,13 @@ jobs:
           if-no-files-found: error
 
       - name: Publish GitHub Release
-        if: ${{ github.ref_type == 'tag' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          FLAGS="--generate-notes"
-          case "$NAME" in *-*) FLAGS="$FLAGS --prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* --title "Porto $NAME" $FLAGS
+          FLAGS=(--target "$GITHUB_SHA" --title "Porto $NAME" --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes)
+          case "$NAME" in *-*) FLAGS+=(--prerelease) ;; esac
+          gh release create "v$NAME" dist/* "${FLAGS[@]}"
 
       - name: Remove keystore
         if: ${{ always() }}

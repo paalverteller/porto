@@ -1,16 +1,14 @@
 name: Android debug
 
+# Manual only: Actions tab > "Android debug" > Run workflow.
+
 on:
-  push:
-    branches: ["**"]
-    paths:
-      - "android/**"
-      - ".github/workflows/debug.yml"
-  pull_request:
-    paths:
-      - "android/**"
-      - ".github/workflows/debug.yml"
   workflow_dispatch:
+    inputs:
+      run_checks:
+        description: "Also run unit tests, lint, detekt and the gates"
+        type: boolean
+        default: true
 
 concurrency:
   group: debug-${{ github.ref }}
@@ -38,8 +36,11 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
           echo "Using $SDKM"
-          yes | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37" "build-tools;36.0.0"
+          printf 'y\n%.0s' {1..50} | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E 'platforms;android-3[67]|build-tools;3[67]' || true
+          "$SDKM" --sdk_root="$SDK_ROOT" --install "build-tools;36.0.0"
+          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37.1" \
+            || echo "::warning::Could not install platforms;android-37.1 by name; the Android Gradle plugin will try to download it."
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           dirname "$SDKM" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@v4
@@ -47,15 +48,18 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleDebug -Pporto.versionCode=${{ github.run_number }} --stacktrace
+      - name: Short commit id
+        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         with:
-          name: porto-debug-${{ github.run_number }}
+          name: porto-debug-${{ github.run_number }}-${{ env.SHORT_SHA }}
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
 
   checks:
     name: Tests, lint, gates
+    if: ${{ inputs.run_checks }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
@@ -72,8 +76,11 @@ jobs:
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
           echo "Using $SDKM"
-          yes | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37" "build-tools;36.0.0"
+          printf 'y\n%.0s' {1..50} | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E 'platforms;android-3[67]|build-tools;3[67]' || true
+          "$SDKM" --sdk_root="$SDK_ROOT" --install "build-tools;36.0.0"
+          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37.1" \
+            || echo "::warning::Could not install platforms;android-37.1 by name; the Android Gradle plugin will try to download it."
           echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
           dirname "$SDKM" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@v4

@@ -18,7 +18,7 @@ Checked on 2026-11-27 in the build environment (JDK 21, no Android SDK).
 
 ## Not verified here
 
-`:app:assembleRelease` was not produced. Actions installs `platforms;android-37` and `build-tools;36.0.0`.
+`:app:assembleRelease` was not produced. Actions installs `platforms;android-37.1` and `build-tools;36.0.0`.
 
 ## Human steps before Play
 
