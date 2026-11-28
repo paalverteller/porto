@@ -1,0 +1,27 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+}
+
+android {
+    namespace = "com.example.viewer.engine.code"
+    compileSdk = providers.gradleProperty("porto.compileSdk").get().toInt()
+    defaultConfig {
+        minSdk = providers.gradleProperty("porto.minSdk").get().toInt()
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    implementation(project(":engine:api"))
+    implementation(project(":core:model"))
+    implementation(project(":core:io-api"))
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+}

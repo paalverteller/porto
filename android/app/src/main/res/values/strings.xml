@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Порто</string>
+    <string name="home_greeting">Что почитаем сегодня?</string>
+    <string name="home_search_hint">Поиск по файлам</string>
+    <string name="home_open_file">Открыть файл</string>
+    <string name="home_empty_title">Пока пусто. Откройте первый файл</string>
+    <string name="home_empty_formats">Поддерживаются: TXT, LOG, MD, JSON, XML, CSV, TSV, PDF, FB2, EPUB</string>
+    <string name="home_recent">Недавние</string>
+    <string name="file_unavailable">Файл недоступен</string>
+    <string name="choose_again">Выбрать заново</string>
+    <string name="open_in_other">Открыть в другом приложении</string>
+    <string name="copying">Копирование…</string>
+    <string name="opening">Открываем…</string>
+    <string name="search_none">Ничего не найдено</string>
+    <string name="card_pin">Закрепить</string>
+    <string name="card_unpin">Открепить</string>
+    <string name="card_remove">Удалить из истории</string>
+    <string name="viewer_back">Назад</string>
+    <string name="viewer_search">Поиск в документе</string>
+    <string name="viewer_appearance">Оформление</string>
+    <string name="viewer_listen">Слушать</string>
+    <string name="listen_title">Чтение вслух</string>
+    <string name="listen_body">Мы раздумываем над этой функцией. Сейчас её нет. Ваше нажатие сохранено только на этом телефоне.</string>
+    <string name="listen_ok">Понятно</string>
+    <string name="listen_never">Больше не показывать</string>
+    <string name="about_statement">Порто не имеет доступа в сеть. Рекламы нет и технически быть не может.</string>
+    <string name="about_check_title">Как проверить</string>
+    <string name="about_licenses">Лицензии</string>
+    <string name="report_title">Отчёт беты</string>
+    <string name="report_intro">Отчёт — это файл. Вы сами решаете, куда его отправить. Содержимое и названия ваших файлов в него не попадают.</string>
+    <string name="report_share">Поделиться отчётом</string>
+    <string name="settings_title">Настройки</string>
+    <string name="err_unsupported">Этот формат Порто не открывает</string>
+    <string name="err_generic">Не удалось открыть файл</string>
+    <string name="hint_title">Открывать файлы в Порто сразу?</string>
+    <string name="hint_body">В окне выбора приложения нажмите «Порто», затем «Всегда».</string>
+    <string name="hint_later">Не сейчас</string>
+</resources>

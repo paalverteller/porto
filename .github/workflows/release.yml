@@ -1,0 +1,39 @@
+name: Android release
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "android/**"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+      - name: SDK
+        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "cmdline-tools;latest"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unsigned release APK
+        run: ./gradlew :core:model:test assembleRelease --stacktrace
+      - name: No-network permission gate
+        run: bash scripts/check-permissions.sh app/build/outputs/apk/release/*.apk
+      - name: Dependency denylist
+        run: bash scripts/check-deps.sh
+      - name: 16 KB ELF alignment
+        run: zipalign -c -P 16 -v 4 app/build/outputs/apk/release/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: porto-release-unsigned
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

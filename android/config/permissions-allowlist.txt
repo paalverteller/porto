@@ -1,0 +1,3 @@
+# Permissions that may appear after manifest merge.
+# INTERNET is never allowed. Adding a line requires a human decision.
+{APPLICATION_ID}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Porto</string>
+    <string name="home_greeting">What shall we read today?</string>
+    <string name="home_search_hint">Search files</string>
+    <string name="home_open_file">Open file</string>
+    <string name="home_empty_title">Nothing here yet. Open your first file</string>
+    <string name="home_empty_formats">Supported: TXT, LOG, MD, JSON, XML, CSV, TSV, PDF, FB2, EPUB</string>
+    <string name="home_recent">Recent</string>
+    <string name="file_unavailable">File unavailable</string>
+    <string name="choose_again">Choose again</string>
+    <string name="open_in_other">Open in another app</string>
+    <string name="copying">Copying…</string>
+    <string name="opening">Opening…</string>
+    <string name="search_none">Nothing found</string>
+    <string name="card_pin">Pin</string>
+    <string name="card_unpin">Unpin</string>
+    <string name="card_remove">Remove from history</string>
+    <string name="viewer_back">Back</string>
+    <string name="viewer_search">Search in document</string>
+    <string name="viewer_appearance">Appearance</string>
+    <string name="viewer_listen">Listen</string>
+    <string name="listen_title">Read aloud</string>
+    <string name="listen_body">We are considering this feature. It isn&#x27;t available yet. Your tap is saved only on this phone.</string>
+    <string name="listen_ok">Got it</string>
+    <string name="listen_never">Don&#x27;t show again</string>
+    <string name="about_statement">Porto has no network access. There are no ads, and technically there can&#x27;t be.</string>
+    <string name="about_check_title">How to check</string>
+    <string name="about_licenses">Licenses</string>
+    <string name="report_title">Beta report</string>
+    <string name="report_intro">The report is a file. You decide where to send it. The contents and names of your files are never included.</string>
+    <string name="report_share">Share report</string>
+    <string name="settings_title">Settings</string>
+    <string name="err_unsupported">Porto can&#x27;t open this format</string>
+    <string name="err_generic">Couldn&#x27;t open the file</string>
+    <string name="hint_title">Open files in Porto right away?</string>
+    <string name="hint_body">In the app picker, tap Porto, then Always.</string>
+    <string name="hint_later">Not now</string>
+</resources>

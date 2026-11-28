@@ -1,0 +1,7 @@
+{
+  "telegram": ["org.telegram.messenger", "org.telegram.messenger.web"],
+  "whatsapp": ["com.whatsapp"],
+  "max": ["ru.oneme.app"],
+  "mail": ["com.google.android.gm"],
+  "files": ["com.google.android.documentsui", "com.android.documentsui"]
+}
