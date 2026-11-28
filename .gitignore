@@ -1,0 +1,49 @@
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# --- Android / Gradle ---
+build/
+.gradle/
+.kotlin/
+captures/
+local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.log
+hs_err_pid*
+
+# --- Signing material: NEVER commit ---
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties
+signing.properties
+*.b64
+
+# --- Web preview ---
+node_modules/
+web-preview/dist/
+web-preview/.output/
+web-preview/.vercel/
+.env
+.env.*
+!.env.example
+
+# --- Agent / tool leftovers (root only; web-preview/.grok is kept) ---
+/.grok/
+/.vercel/
+.node_modules.lock
+.project_id
+
+# --- Local patch scripts ---
+porto_patch_*.py
+*-backup-*.zip
