@@ -39,7 +39,7 @@ GitHub Codespaces: the `.devcontainer` installs JDK 21 and the Android SDK on cr
 - Version name = tag (without `v`); version code = workflow run number.
 - Signing keys come from repository secrets in CI and from `android/keystore.properties`
   locally (see `android/keystore.properties.example`). Keystores are never committed.
-- Create a keystore with `bash android/scripts/make-keystore.sh`.
+- Step-by-step signing guide: [`docs/SIGNING.md`](docs/SIGNING.md).
 
 ## Repository layout
 

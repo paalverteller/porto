@@ -32,9 +32,7 @@ state changes. Rules for agents are in `AGENTS.md`.
    first 2 MB only, no Markdown or HTML rendering. PDF, EPUB and FB2 are handed to another app.
    Delete it when the engine-based viewer lands.
 3. **HTML** is not a format in the model/engines. It is shown as source text by the interim viewer.
-4. **PDF library version:** `android/docs/DECISIONS.md` says `androidx.pdf` 1.1.0-alpha01;
-   `android/gradle/libs.versions.toml` pins `1.0.0-beta01`. Decide which is right and fix the other.
-   `DECISIONS.md` also mentions Paging 3.4.2, which is not a dependency.
+4. **PDF library version** is `1.0.0-beta01`, the latest release (checked 2026-11-28). `DECISIONS.md` was corrected.
 5. **Application id** is the placeholder `com.example.viewer`. Change `porto.applicationId`
    in `android/gradle.properties` before the first signed release (the namespace can stay).
 6. **Release build is not minified** (`isMinifyEnabled = false`). Turn on R8 only together with
@@ -44,13 +42,14 @@ state changes. Rules for agents are in `AGENTS.md`.
 
 ## Next steps, in order
 
-1. Push, open the Actions tab, get `debug.yml` green (compile, lint, detekt, gates).
-2. Create the keystore (`bash android/scripts/make-keystore.sh`), store a backup of it
-   and the passwords outside the repo, add the four repository secrets.
-3. Pick the final application id.
-4. Tag `v0.9.1-beta`, confirm the signed APK installs on a real device.
-5. Register the package name and signing key with Google (see below).
-6. Wire the engine-based viewer, screen by screen, starting with text and Markdown.
+1. Push, open the Actions tab, get `debug.yml` green. Open failures: the dependency gate
+   (`check-deps.sh` now prints the offending coordinates and who pulls them in) and whatever
+   `Unit tests` / `Lint and detekt` report on the first full run.
+2. Follow `docs/SIGNING.md`: final application id, `make-keystore.sh`, `upload-signing-secrets.sh`,
+   `signing-doctor.sh`.
+3. Tag `v0.9.1-beta`, install the signed APK on a real device.
+4. Register the package name and the SHA-256 fingerprint (workflow run summary) with Google.
+5. Wire the engine-based viewer, only after step 1 is green, starting with text and Markdown.
 
 ## Release checklist
 
@@ -76,7 +75,8 @@ the same identity, so back it up.
 
 ## Gotchas
 
-- `android.builtInKotlin=false` and the `kotlin-android` plugin go together with the current AGP.
+- `android.builtInKotlin=false` with the `kotlin-android` plugin works but AGP prints a deprecation warning.
+  Migrating to built-in Kotlin is a separate task; do it after the build is green.
 - `compileSdk` is 37 and `targetSdk` is 36; CI installs `platforms;android-37`.
 - Release APKs must pass `zipalign -c -P 16` (16 KB page size).
 - `gradlew` must keep LF endings and the executable bit, or Linux CI fails.

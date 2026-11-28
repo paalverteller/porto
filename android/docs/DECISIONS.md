@@ -8,13 +8,13 @@ There is no HTTP client, Firebase, Play Services, WorkManager, or Coil network a
 
 ## `compileSdk 37` and PDF
 
-PDF uses `androidx.pdf` 1.1.0-alpha01 with `SandboxedPdfLoader`. That artifact requires `compileSdk 37`. `targetSdk` stays 36. `minSdk` is 30.
+PDF uses `androidx.pdf` 1.0.0-beta01 (the latest release as of 2026-08-26) with `SandboxedPdfLoader`. That artifact requires `compileSdk 37`. `targetSdk` stays 36. `minSdk` is 30.
 
 In-document PDF search is enabled only when Android 12 extension level is at least 13. Otherwise the search control is hidden. There is no fallback that needs the network.
 
 ## Kotlin
 
-`android.builtInKotlin=false` and `org.jetbrains.kotlin.android` are set together, which is what current Android Gradle Plugin requires. Paging is 3.4.2 because 3.4.0 is broken with the built-in Kotlin flag even though that flag is off.
+`android.builtInKotlin=false` and `org.jetbrains.kotlin.android` are set together, which is what current Android Gradle Plugin requires.
 
 ## Storage
 

@@ -33,9 +33,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
-      - name: SDK packages
-        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
+      - name: Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
+          echo "Using $SDKM"
+          yes | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          dirname "$SDKM" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: |
@@ -61,14 +67,23 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
-      - name: SDK packages
-        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0"
+      - name: Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
+          echo "Using $SDKM"
+          yes | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          dirname "$SDKM" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Unit tests, lint, detekt
+      - name: Unit tests
         run: |
           chmod +x gradlew
-          ./gradlew :core:model:test lint detekt --stacktrace
+          ./gradlew :core:model:test --stacktrace
+      - name: Lint and detekt
+        if: ${{ !cancelled() }}
+        run: ./gradlew lint detekt --stacktrace
       - name: Gates
         if: ${{ !cancelled() }}
         run: |
@@ -83,5 +98,6 @@ jobs:
           path: |
             android/**/build/reports/
             android/**/build/test-results/
+            /tmp/porto-deps*.txt
           if-no-files-found: ignore
           retention-days: 7

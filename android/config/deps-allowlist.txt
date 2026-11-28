@@ -1,0 +1,2 @@
+# Libraries that match the deny pattern in scripts/check-deps.sh but are accepted on purpose.
+# One group:artifact per line. Adding a line requires a human decision. Empty by default.

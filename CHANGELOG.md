@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Signing helpers: `make-keystore.sh` (prompts, writes helper files outside the repo),
+  `upload-signing-secrets.sh`, `signing-doctor.sh`, and `docs/SIGNING.md`.
+- Release run summary shows the package name and certificate SHA-256.
 - Release workflow: pushing a tag `v*` builds, checks and signs the release APK and
   publishes it as a GitHub Release with a SHA-256 file.
 - Optional signing configuration (`keystore.properties` locally, repository secrets in CI).
@@ -25,6 +28,10 @@ versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 - The browser prototype moved to `web-preview/`. The product spec moved to `docs/SPEC.md`.
 
 ### Fixed
+- CI: the Android SDK now comes from the runner (the `setup-android` action failed on package `tools`).
+- CI: the dependency gate prints the offending coordinates and who pulls them in, and honours
+  `config/deps-allowlist.txt`.
+- Docs: PDF library version is `1.0.0-beta01`; removed a Paging claim that matched no dependency.
 - `app` did not declare a Room dependency, so `AppModule` could not compile.
 - Duplicate window insets on the placeholder screen.
 

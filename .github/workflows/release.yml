@@ -2,7 +2,7 @@ name: Android release
 
 # Push a tag such as v0.9.1-beta to publish a signed APK.
 # Required repository secrets: PORTO_KEYSTORE_B64, PORTO_KEYSTORE_PASSWORD,
-# PORTO_KEY_ALIAS, PORTO_KEY_PASSWORD (see HANDOFF.md).
+# PORTO_KEY_ALIAS, PORTO_KEY_PASSWORD (see docs/SIGNING.md).
 
 on:
   push:
@@ -30,9 +30,15 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
-      - name: SDK packages
-        run: sdkmanager --install "platforms;android-37" "build-tools;36.0.0" "cmdline-tools;latest"
+      - name: Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
+          echo "Using $SDKM"
+          yes | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37" "build-tools;36.0.0"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          dirname "$SDKM" >> "$GITHUB_PATH"
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Resolve version
@@ -47,6 +53,16 @@ jobs:
             exit 1
           fi
           APP_ID="$(grep '^porto.applicationId=' gradle.properties | cut -d= -f2)"
+          case "$APP_ID" in
+            com.example.*)
+              if [[ "$NAME" == *-* ]]; then
+                echo "::warning::Application id '$APP_ID' is a placeholder. Change porto.applicationId before registering the app with Google."
+              else
+                echo "::error::Application id '$APP_ID' is a placeholder; a stable release needs the final id."
+                exit 1
+              fi
+              ;;
+          esac
           echo "NAME=$NAME" >> "$GITHUB_ENV"
           echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
           echo "Version $NAME, code ${{ github.run_number }}, application id $APP_ID"
@@ -56,7 +72,7 @@ jobs:
           KEYSTORE_B64: ${{ secrets.PORTO_KEYSTORE_B64 }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "::error::Secret PORTO_KEYSTORE_B64 is missing. Run android/scripts/make-keystore.sh and add the four PORTO_* secrets."
+            echo "::error::Secret PORTO_KEYSTORE_B64 is missing. Follow docs/SIGNING.md (make-keystore.sh, then upload-signing-secrets.sh)."
             exit 1
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/porto-release.jks"
@@ -76,13 +92,26 @@ jobs:
 
       - name: Gates
         run: |
-          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
           BT="$ANDROID_HOME/build-tools/36.0.0"
           APK="$(ls app/build/outputs/apk/release/*.apk)"
           bash scripts/check-permissions.sh "$APK"
           bash scripts/check-deps.sh
           "$BT/zipalign" -c -P 16 -v 4 "$APK"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
+
+      - name: Signing summary
+        run: |
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          APK="$(ls app/build/outputs/apk/release/*.apk)"
+          {
+            echo "### Signing certificate (needed to register the app with Google)"
+            echo
+            echo "Package: \`$(apkanalyzer manifest application-id "$APK")\`"
+            echo
+            echo '```'
+            "$BT/apksigner" verify --print-certs "$APK" | grep -E 'Signer #1 certificate (DN|SHA-256)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Name and checksum
         run: |
