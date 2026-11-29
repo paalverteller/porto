@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 9 applied. **Next patch number: 10.**
+State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 10 applied. **Next patch number: 11.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -44,6 +44,11 @@ The app is **not signed yet** (no keystore, no secrets). Workflows are manual-on
    `:engine:code:compileDebugKotlin` (Compilation error), `:core:data:kspDebugKotlin` (PROCESSING_ERROR) and
    detekt (7 weighted issues). The error text was not in the pasted log. Patch 9 makes the run summary show it;
    nothing is fixed blind. Next: read the summary of the next run, then patch 10.
+7. Run 9 showed the real errors (fixed in patch 10, **UNVERIFIED** until the next run): KSP could not resolve
+   `SpoolDirs` in `DocumentRepository` (missing import); `android.icu.text.CharsetDetector` does not exist in the
+   SDK (text engine now guesses UTF-8 / windows-1251 with the JDK); the Compose compiler plugin was applied to
+   `engine:richtext` and `engine:pdf` without any Compose runtime. The 7 detekt findings were still not visible
+   (the summary filter did not match detekt's line format); the next run's summary should list them.
 
 ## Local iteration loop (not used by the owner)
 
@@ -134,3 +139,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 7 | Dependency gate false positive fixed, Repomix config and `tools/pack.sh`, lint failure text in the run summary |
 | 8 | First CI failures: values-en apostrophes, detekt `formatting` key, io-api dependencies, stray `\1` lines |
 | 9 | CI diagnostics: `android/scripts/ci-summary.sh` puts compiler, KSP, detekt and lint lines into the run summary |
+| 10 | Compile errors from run 9: `SpoolDirs` import, no ICU `CharsetDetector`, Compose plugin removed from pdf/richtext |

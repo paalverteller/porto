@@ -4,6 +4,7 @@ import com.example.viewer.core.data.db.DocumentDao
 import com.example.viewer.core.data.db.DocumentEntity
 import com.example.viewer.core.data.db.MetricDao
 import com.example.viewer.core.data.db.MetricEntity
+import com.example.viewer.core.data.spool.SpoolDirs
 import com.example.viewer.core.model.BridgePolicy
 import com.example.viewer.core.model.DocStatus
 import com.example.viewer.core.model.DocumentKind

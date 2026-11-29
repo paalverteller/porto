@@ -33,6 +33,12 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 - The browser prototype moved to `web-preview/`; the product spec moved to `docs/SPEC.md`.
 
 ### Fixed
+- `:core:data`: `DocumentRepository` did not import `SpoolDirs` (KSP: "could not be resolved").
+- `:engine:code`: `android.icu.text.CharsetDetector` is not in the SDK; charset guess is now JDK-only
+  (strict UTF-8, else windows-1251).
+- `:engine:pdf`, `:engine:richtext`: removed the Compose compiler plugin and `buildFeatures.compose` (no Compose code,
+  no Compose runtime: "IncompatibleComposeRuntimeVersionException").
+- `ci-summary.sh`: shows detekt 1.23 findings.
 - `values-en/strings.xml`: apostrophes were written as `&#x27;` (AAPT2: "Can not extract resource") and a stray
   literal `\n` sat before `</resources>`; apostrophes are now escaped as `\'`.
 - `config/detekt.yml`: removed the `formatting` block (detekt-formatting is not applied, detekt refused the config).

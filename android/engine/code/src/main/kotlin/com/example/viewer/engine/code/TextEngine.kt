@@ -1,7 +1,6 @@
 package com.example.viewer.engine.code
 
 import android.content.Context
-import android.icu.text.CharsetDetector
 import com.example.viewer.core.io.FileSource
 import com.example.viewer.core.model.BridgePolicy
 import com.example.viewer.core.model.CharsetSniffer
@@ -26,7 +25,10 @@ import java.io.BufferedReader
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -64,6 +66,30 @@ class TextDocumentEngine @Inject constructor(
     }
 }
 
+/**
+ * android.icu.text.CharsetDetector is not in the SDK, so the guess is JDK-only: a sample that decodes as strict
+ * UTF-8 (allowing a cut-off multi-byte character at the end) is UTF-8, anything else is windows-1251.
+ * BOM and the XML declaration are handled before this by CharsetSniffer.
+ */
+private fun guessCharset(bytes: ByteArray): String? {
+    if (bytes.isEmpty()) return null
+    val decoder = Charsets.UTF_8.newDecoder()
+        .onMalformedInput(CodingErrorAction.REPORT)
+        .onUnmappableCharacter(CodingErrorAction.REPORT)
+    for (cut in 0..3) {
+        val end = bytes.size - cut
+        if (end <= 0) break
+        try {
+            decoder.reset()
+            decoder.decode(ByteBuffer.wrap(bytes, 0, end))
+            return "UTF-8"
+        } catch (_: CharacterCodingException) {
+            // try again with fewer trailing bytes
+        }
+    }
+    return "windows-1251"
+}
+
 class TextSession(
     private val file: File,
     private val format: String,
@@ -87,7 +113,7 @@ class TextSession(
             if (n <= 0) ByteArray(0) else buf.copyOf(n)
         }
         val name = CharsetSniffer.sniff(sample) { bytes ->
-            CharsetDetector().setText(bytes).detect()?.name
+            guessCharset(bytes)
         }
         charset = try {
             Charset.forName(name)
