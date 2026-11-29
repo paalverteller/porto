@@ -90,7 +90,19 @@ jobs:
           ./gradlew :core:model:test --stacktrace
       - name: Lint and detekt
         if: ${{ !cancelled() }}
-        run: ./gradlew lint detekt --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew lint detekt --continue --stacktrace 2>&1 | tee "$RUNNER_TEMP/lint.log"
+      - name: Lint failure summary
+        if: ${{ failure() }}
+        run: |
+          [ -f "$RUNNER_TEMP/lint.log" ] || exit 0
+          {
+            echo "### Lint / detekt failure"
+            echo '```'
+            sed -n '/What went wrong/,/^\* Try/p' "$RUNNER_TEMP/lint.log" | head -80
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Gates
         if: ${{ !cancelled() }}
         run: |

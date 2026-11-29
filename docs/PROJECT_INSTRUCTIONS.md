@@ -9,7 +9,8 @@ other common formats) for a community. Repo files that define the rules: `AGENTS
 - The owner works only in GitHub Codespaces: Linux, bash, `python3`. No PowerShell, no Windows paths.
 - You cannot compile Android, run Gradle, or run GitHub Actions, and you cannot push. Say so plainly and never claim
   something passed unless you have the output. Mark unknowns as UNVERIFIED.
-- The owner runs your scripts and pastes logs back. If a log is cut off, ask for the full failing step.
+\1
+- The owner packs the repo with `bash tools/pack.sh` (repo root) and attaches `repomix-output.xml`.
 
 ## How to deliver changes
 

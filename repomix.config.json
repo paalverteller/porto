@@ -1,0 +1,38 @@
+{
+  "output": {
+    "filePath": "repomix-output.xml",
+    "style": "xml",
+    "removeComments": false,
+    "showLineNumbers": false,
+    "topFilesLength": 5
+  },
+  "ignore": {
+    "useGitignore": true,
+    "useDefaultPatterns": true,
+    "customPatterns": [
+      "web-preview/**",
+      "android-sdk/**",
+      "**/build/**",
+      "**/.gradle/**",
+      "**/.kotlin/**",
+      "**/node_modules/**",
+      "**/*.png",
+      "**/*.jpg",
+      "**/*.webp",
+      "**/*.ttf",
+      "**/*.otf",
+      "**/*.woff2",
+      "**/*.jar",
+      "**/*.apk",
+      "**/*.aab",
+      "**/*.jks",
+      "**/*.keystore",
+      "**/*.b64",
+      "repomix-output.*",
+      "package-lock.json"
+    ]
+  },
+  "security": {
+    "enableSecurityCheck": true
+  }
+}

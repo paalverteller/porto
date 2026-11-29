@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
 # Fails if the release runtime classpath contains a denied library (network, analytics, Play Services...).
-# On failure it prints the offending coordinates and which dependency pulls each one in.
-# A deliberate exception goes into config/deps-allowlist.txt (one group:artifact per line) and needs a human decision.
+# Only real dependency-tree lines are inspected: Gradle also prints warnings and task headers into the same
+# output, and those must never match (patch 7: "builtInKotlin" used to match the pattern "tink").
+# On failure it prints the offending lines and which dependency pulls each one in.
+# A deliberate exception goes into config/deps-allowlist.txt (one group:artifact per line); it needs a human decision.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 OUT="${TMPDIR:-/tmp}/porto-deps.txt"
-DENY='okhttp|retrofit|ktor|coil.*network|firebase|play-services|com\.google\.android\.gms|mlkit|billingclient|crashlytics|analytics|androidx\.work|appsearch|tink'
+DENY='okhttp|retrofit|ktor|coil.*network|firebase|play-services|com\.google\.android\.gms|mlkit|billingclient|crashlytics|analytics|androidx\.work|appsearch|com\.google\.crypto\.tink'
 
 ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --console=plain > "$OUT"
 
-grep -Ei "$DENY" "$OUT" | sort -u > "$OUT.hits" || true
+grep -E '^[| ]*[+\\]---' "$OUT" > "$OUT.deplines" || true
+if [ ! -s "$OUT.deplines" ]; then
+  echo "FAIL: no dependency lines found in $OUT (Gradle output changed, or the configuration is empty)" >&2
+  exit 1
+fi
+
+grep -Ei "$DENY" "$OUT.deplines" | sort -u > "$OUT.hits" || true
 if [ -f config/deps-allowlist.txt ]; then
   grep -vE '^[[:space:]]*(#|$)' config/deps-allowlist.txt > "$OUT.allow" || true
   if [ -s "$OUT.allow" ] && [ -s "$OUT.hits" ]; then
@@ -32,4 +40,4 @@ if [ -s "$OUT.hits" ]; then
   done
   exit 1
 fi
-echo "OK: releaseRuntimeClasspath has no denied groups"
+echo "OK: releaseRuntimeClasspath has no denied groups ($(wc -l < "$OUT.deplines") dependency lines checked)"

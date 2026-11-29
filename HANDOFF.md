@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-28. Version `0.9.0-beta`. Patches 1 to 6 applied. **Next patch number: 7.**
+State as of 2026-11-28. Version `0.9.0-beta`. Patches 1 to 7 applied. **Next patch number: 8.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -28,13 +28,13 @@ The app is **not signed yet** (no keystore, no secrets). Workflows are manual-on
    Compose 1.13.0 requires `compileSdk` 37.1 or later -> `compileSdk` 37.1 via
    `compileSdk { version = release(37) { minorApiLevel = 1 } }` (patch 6). Sources: developer.android.com
    (Android 16 QPR2 SDK page for the DSL), AndroidDagashi 2026-11-22 (Compose 1.13 needs 37.1).
-   The package name `platforms;android-37.1` is inferred from the 36.1 naming: **UNVERIFIED**. The workflow warns
-   and lets AGP download the platform if the name is wrong.
-3. `check-deps.sh` reported a denied dependency on `releaseRuntimeClasspath`, but the pasted log omitted which one.
-   The script now prints it. Decide per case: remove the dependency, or add `group:artifact` to
-   `android/config/deps-allowlist.txt` if it is optional and unused at runtime.
-4. Unknown: results of `:core:model:test`, `lint`, `detekt` (never seen). `android.builtInKotlin=false` prints a
-   harmless deprecation warning.
+   The package `platforms;android-37.1` exists (verified in Codespaces: `~/android-sdk/platforms/android-37.1`).
+3. `check-deps.sh` reported a denied dependency. It was a **false positive**: the pattern `tink` matched
+   `builtInKotlin` (case-insensitive) in a Gradle warning that lands in the same output file. Patch 7 checks only
+   dependency-tree lines and uses `com.google.crypto.tink`. The real release classpath had no denied library.
+4. In CI `:core:model:test` passes. `lint` and/or `detekt` fail; the details have not been seen yet. The debug
+   workflow now puts the Gradle failure text in the run summary. `android.builtInKotlin=false` prints a harmless
+   deprecation warning.
 
 ## Local iteration loop (do this before CI)
 
@@ -45,6 +45,17 @@ cd android
 ```
 
 Paste the **whole** failing output to the agent. Or run a patch with `--build` to include this in its checks.
+
+## Packing the repo with Repomix
+
+```bash
+bash tools/pack.sh        # app, docs, CI  -> <repo>/repomix-output.xml (git-ignored)
+bash tools/pack.sh web    # also web-preview/
+```
+
+Repomix writes into the **current directory**, so always run it through `tools/pack.sh`, which switches to the
+repo root. Run from `~` it packs the whole home folder including `~/android-sdk` (131 MB). The Android SDK lives
+in `~/android-sdk`, outside the repo, and is never committed.
 
 ## Releasing (when CI is green and signing is set up)
 
@@ -83,7 +94,7 @@ the release notes in the Android Developer Console once the id and key are final
 ## Next steps, in order
 
 1. Run the local loop above; fix compile errors one by one (patch 7, 8, ...).
-2. Start `debug.yml` by hand; get unit tests, lint, detekt and the gates green; resolve the denied-dependency finding.
+2. Start `debug.yml` by hand; get lint, detekt and the gates green (unit tests already pass).
 3. Signing per `docs/SIGNING.md`, final application id.
 4. Run **Android release** with `0.9.1-beta`; install the signed APK on a real device.
 5. Register the package and fingerprint with Google.
@@ -95,7 +106,8 @@ the release notes in the Android Developer Console once the id and key are final
 - `compileSdk` 37.1, `targetSdk` 36, `minSdk` 30. Release APKs must pass `zipalign -c -P 16` (16 KB pages).
 - `gradlew` and `scripts/*.sh` must keep LF endings and the executable bit (`.gitattributes`, patch 1).
 - Codespaces keeps files outside `/workspaces` only while the Codespace exists: back up the keystore elsewhere.
-- The default Codespaces `GITHUB_TOKEN` cannot write Actions secrets: `unset GITHUB_TOKEN && gh auth login`.
+\1
+- Run Repomix only through `bash tools/pack.sh` (repo root). In `~` it packs the Android SDK.
 
 ## Patch history
 
@@ -106,4 +118,5 @@ the release notes in the Android Developer Console once the id and key are final
 | 3 | Room dependency fix, signing config, split debug/release workflows, versioning |
 | 4 | GUI overflow fixes, interim text viewer, dark theme from first frame |
 | 5 | Runner SDK step, dependency-gate diagnostics, signing helper scripts, PDF version docs fix |
-| 6 | `compileSdk` 37.1, manual-only workflows, release with version input and notes, doc rewrite, project instructions |
+\1
+| 7 | Dependency gate false positive fixed, Repomix config and `tools/pack.sh`, lint failure text in the run summary |

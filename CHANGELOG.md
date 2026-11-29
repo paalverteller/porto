@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- `tools/pack.sh`, `repomix.config.json`, `repomix.web.json`; `repomix-output.*` is git-ignored.
+- Debug workflow writes the lint/detekt failure text to the run summary.
 - Release workflow (manual): enter a version, get the tag `v<version>`, a GitHub Release with the signed APK,
   its SHA-256, the package name and the signing certificate fingerprint. Versions with a `-` are marked pre-release.
 - Optional signing configuration (`android/keystore.properties` locally, repository secrets in CI). Without it the
@@ -19,6 +21,7 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Root leftovers of the web prototype tidied: `package-lock.json` moved to `web-preview/`, generated `.tanstack/` removed and ignored.
 - Both workflows (`debug.yml`, `release.yml`) run only when started manually.
 - `compileSdk` is 37.1 (new property `porto.compileSdkMinor`), required by Compose 1.13 / BOM 2026.11.01.
 - The Android SDK comes from the runner and `sdkmanager`; the `setup-android` action is no longer used.
@@ -27,6 +30,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 - The browser prototype moved to `web-preview/`; the product spec moved to `docs/SPEC.md`.
 
 ### Fixed
+- Dependency gate: `tink` matched `builtInKotlin` in a Gradle warning (false positive). It now checks only
+  dependency-tree lines and fails if it finds none.
 - `app` did not declare Room, so `AppModule` could not compile.
 - CI failed installing SDK package `platforms;android-37` (the package is named `android-37.0`; 37.1 is needed anyway).
 - `setup-android-sdk.sh` (Codespaces) installed the wrong platform.

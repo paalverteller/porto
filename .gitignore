@@ -47,3 +47,11 @@ web-preview/.vercel/
 # --- Local patch scripts ---
 porto_patch_*.py
 *-backup-*.zip
+
+# --- Repomix output (generated) ---
+repomix-output.*
+/android-sdk/
+
+# --- Web preview caches ---
+.tanstack/
+web-preview/.tanstack/

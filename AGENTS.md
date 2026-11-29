@@ -66,6 +66,12 @@ All changes from the agent arrive as numbered Python scripts, `porto_patch_N.py`
 - Never claim a build, test or lint passed without output. Say "not run" or "UNVERIFIED".
 - When docs and code disagree, record it in `HANDOFF.md`; do not silently pick one.
 
+## Packing the repo for the agent (Repomix)
+
+`bash tools/pack.sh` (or `bash tools/pack.sh web`) from anywhere; it switches to the repo root and writes
+`repomix-output.xml`, which is git-ignored. Never run `npx repomix` from `~`: the Android SDK is in
+`~/android-sdk` and would be packed. Config: `repomix.config.json`, `repomix.web.json`.
+
 ## Hard rules for the code
 
 1. **No network.** Never add `INTERNET`, an HTTP client, Firebase, Play Services, WorkManager, analytics, crash
