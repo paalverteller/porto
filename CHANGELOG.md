@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- `android/scripts/ci-summary.sh`: the debug workflow now writes Kotlin `e:` lines, KSP lines, `Caused by`,
+  detekt and lint findings into the run summary, keeps the full Gradle log as an artifact on failure and
+  runs the APK build with `--continue` so every failing module is reported.
 - `tools/pack.sh`, `repomix.config.json`, `repomix.web.json`; `repomix-output.*` is git-ignored.
 - Debug workflow writes the lint/detekt failure text to the run summary.
 - Release workflow (manual): enter a version, get the tag `v<version>`, a GitHub Release with the signed APK,
@@ -51,5 +54,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [0.9.0-beta] - 2026-11-27
 
 ### Added
+- `android/scripts/ci-summary.sh`: the debug workflow now writes Kotlin `e:` lines, KSP lines, `Caused by`,
+  detekt and lint findings into the run summary, keeps the full Gradle log as an artifact on failure and
+  runs the APK build with `--continue` so every failing module is reported.
 - Initial multi-module project: model, io-api, data, designsystem, text/PDF/rich-text engines, Compose shell,
   permission and dependency gates, store listing drafts (RU, EN).

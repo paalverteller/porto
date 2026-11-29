@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 8 applied. **Next patch number: 9.**
+State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 9 applied. **Next patch number: 10.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -40,8 +40,15 @@ The app is **not signed yet** (no keystore, no secrets). Workflows are manual-on
    detekt-formatting is not applied; `:core:io-api` had no `javax.inject` dependency and an unused coroutines
    import. **UNVERIFIED** until a green run: more compile errors in `:core:data`, the engines and `:app` are
    likely (they were skipped after the first failure), and detekt may now report real findings.
+6. Run 8 after patch 8 still failed in `:engine:richtext:compileDebugKotlin` (Internal compiler error),
+   `:engine:code:compileDebugKotlin` (Compilation error), `:core:data:kspDebugKotlin` (PROCESSING_ERROR) and
+   detekt (7 weighted issues). The error text was not in the pasted log. Patch 9 makes the run summary show it;
+   nothing is fixed blind. Next: read the summary of the next run, then patch 10.
 
-## Local iteration loop (do this before CI)
+## Local iteration loop (not used by the owner)
+
+The owner builds only through GitHub Actions (`debug.yml`). Ask for the run summary or the failing step, not
+for local Gradle output. The commands below are reference only.
 
 ```bash
 bash android/scripts/setup-android-sdk.sh && source ~/.bashrc
@@ -99,7 +106,7 @@ the release notes in the Android Developer Console once the id and key are final
 
 ## Next steps, in order
 
-1. Run the local loop above; fix compile errors one by one (patch 7, 8, ...).
+1. Start `debug.yml`; read the run summary; fix compile errors one by one (patch 10, 11, ...).
 2. Start `debug.yml` by hand; get lint, detekt and the gates green (unit tests already pass).
 3. Signing per `docs/SIGNING.md`, final application id.
 4. Run **Android release** with `0.9.1-beta`; install the signed APK on a real device.
@@ -126,3 +133,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 6 | compileSdk 37.1, manual-only workflows, versioned release, docs and patch workflow |
 | 7 | Dependency gate false positive fixed, Repomix config and `tools/pack.sh`, lint failure text in the run summary |
 | 8 | First CI failures: values-en apostrophes, detekt `formatting` key, io-api dependencies, stray `\1` lines |
+| 9 | CI diagnostics: `android/scripts/ci-summary.sh` puts compiler, KSP, detekt and lint lines into the run summary |

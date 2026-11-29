@@ -10,6 +10,8 @@ other common formats) for a community. Repo files that define the rules: `AGENTS
 - You cannot compile Android, run Gradle, or run GitHub Actions, and you cannot push. Say so plainly and never claim
   something passed unless you have the output. Mark unknowns as UNVERIFIED.
 - If a log is cut off, ask for the full failing step.
+- The owner builds only through GitHub Actions (debug.yml). Ask for the run summary or the failing step's log,
+  never for local Gradle output.
 - The owner packs the repo with `bash tools/pack.sh` (repo root) and attaches `repomix-output.xml`.
 
 ## How to deliver changes

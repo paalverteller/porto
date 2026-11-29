@@ -46,8 +46,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: |
+          set -o pipefail
           chmod +x gradlew
-          ./gradlew :app:assembleDebug -Pporto.versionCode=${{ github.run_number }} --stacktrace
+          ./gradlew :app:assembleDebug --continue -Pporto.versionCode=${{ github.run_number }} --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Build failure summary
+        if: ${{ failure() }}
+        run: bash scripts/ci-summary.sh "$RUNNER_TEMP/build.log" "Debug build failure"
+      - name: Upload build log
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: porto-build-log-${{ github.run_number }}
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Short commit id
         run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
@@ -95,14 +107,7 @@ jobs:
           ./gradlew lint detekt --continue --stacktrace 2>&1 | tee "$RUNNER_TEMP/lint.log"
       - name: Lint failure summary
         if: ${{ failure() }}
-        run: |
-          [ -f "$RUNNER_TEMP/lint.log" ] || exit 0
-          {
-            echo "### Lint / detekt failure"
-            echo '```'
-            sed -n '/What went wrong/,/^\* Try/p' "$RUNNER_TEMP/lint.log" | head -80
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+        run: bash scripts/ci-summary.sh "$RUNNER_TEMP/lint.log" "Lint / detekt failure"
       - name: Gates
         if: ${{ !cancelled() }}
         run: |
@@ -118,5 +123,6 @@ jobs:
             android/**/build/reports/
             android/**/build/test-results/
             /tmp/porto-deps*.txt
+            ${{ runner.temp }}/lint.log
           if-no-files-found: ignore
           retention-days: 7
