@@ -1,9 +1,6 @@
 build:
   maxIssues: 0
 
-formatting:
-  active: false
-
 complexity:
   LongMethod:
     active: false

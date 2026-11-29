@@ -4,7 +4,6 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import com.example.viewer.core.model.EngineResult
 import com.example.viewer.core.model.IngestedDocument
-import kotlinx.coroutines.CoroutineDispatcher
 import java.io.BufferedInputStream
 import javax.inject.Qualifier
 

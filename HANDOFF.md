@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-28. Version `0.9.0-beta`. Patches 1 to 7 applied. **Next patch number: 8.**
+State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 8 applied. **Next patch number: 9.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -35,6 +35,11 @@ The app is **not signed yet** (no keystore, no secrets). Workflows are manual-on
 4. In CI `:core:model:test` passes. `lint` and/or `detekt` fail; the details have not been seen yet. The debug
    workflow now puts the Gradle failure text in the run summary. `android.builtInKotlin=false` prints a harmless
    deprecation warning.
+5. Patch 8 fixed what the first full CI log showed: `values-en/strings.xml` had apostrophes as `&#x27;`
+   (AAPT2 error "Can not extract resource") and a stray `\n`; `detekt.yml` had a `formatting` key although
+   detekt-formatting is not applied; `:core:io-api` had no `javax.inject` dependency and an unused coroutines
+   import. **UNVERIFIED** until a green run: more compile errors in `:core:data`, the engines and `:app` are
+   likely (they were skipped after the first failure), and detekt may now report real findings.
 
 ## Local iteration loop (do this before CI)
 
@@ -69,7 +74,7 @@ versions containing `-` are marked pre-release. The workflow refuses an existing
 ## Signing: not done yet
 
 Follow `docs/SIGNING.md`. What the owner edits: the application id (`porto.applicationId` in
-`android/gradle.properties`, currently the placeholder `com.example.viewer`), name and country at the
+`android/gradle.properties`, currently `org.yourname.porto`, which still looks like an example: confirm it is final), name and country at the
 `make-keystore.sh` prompts, and saves the generated password plus a backup of the keystore. Four repository secrets:
 `PORTO_KEYSTORE_B64`, `PORTO_KEYSTORE_PASSWORD`, `PORTO_KEY_ALIAS`, `PORTO_KEY_PASSWORD`.
 
@@ -86,7 +91,8 @@ the release notes in the Android Developer Console once the id and key are final
    Markdown. The interim viewer is then deleted.
 2. **Interim viewer:** plain source only, first 2 MB, no Markdown/HTML rendering. PDF, EPUB, FB2 go to another app.
 3. **HTML** is not a format in the model or engines; the interim viewer shows it as source text.
-4. **Application id** is a placeholder (see Signing).
+4. **Application id** is `org.yourname.porto` (see Signing). Confirm it is final: the release workflow only
+   flags `com.example.*` as a placeholder.
 5. **Release build is not minified.** Enable R8 only together with a device test of the release APK.
 6. **Intent filters** include `application/octet-stream`, so Porto is offered for unknown file types (intentional).
 7. **Migrate to built-in Kotlin** (removes the AGP deprecation warning): separate task after green.
@@ -106,7 +112,6 @@ the release notes in the Android Developer Console once the id and key are final
 - `compileSdk` 37.1, `targetSdk` 36, `minSdk` 30. Release APKs must pass `zipalign -c -P 16` (16 KB pages).
 - `gradlew` and `scripts/*.sh` must keep LF endings and the executable bit (`.gitattributes`, patch 1).
 - Codespaces keeps files outside `/workspaces` only while the Codespace exists: back up the keystore elsewhere.
-\1
 - Run Repomix only through `bash tools/pack.sh` (repo root). In `~` it packs the Android SDK.
 
 ## Patch history
@@ -118,5 +123,6 @@ the release notes in the Android Developer Console once the id and key are final
 | 3 | Room dependency fix, signing config, split debug/release workflows, versioning |
 | 4 | GUI overflow fixes, interim text viewer, dark theme from first frame |
 | 5 | Runner SDK step, dependency-gate diagnostics, signing helper scripts, PDF version docs fix |
-\1
+| 6 | compileSdk 37.1, manual-only workflows, versioned release, docs and patch workflow |
 | 7 | Dependency gate false positive fixed, Repomix config and `tools/pack.sh`, lint failure text in the run summary |
+| 8 | First CI failures: values-en apostrophes, detekt `formatting` key, io-api dependencies, stray `\1` lines |

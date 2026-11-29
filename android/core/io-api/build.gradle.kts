@@ -21,4 +21,5 @@ android {
 
 dependencies {
     api(project(":core:model"))
+    api(libs.javax.inject)
 }

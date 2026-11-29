@@ -30,6 +30,12 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 - The browser prototype moved to `web-preview/`; the product spec moved to `docs/SPEC.md`.
 
 ### Fixed
+- `values-en/strings.xml`: apostrophes were written as `&#x27;` (AAPT2: "Can not extract resource") and a stray
+  literal `\n` sat before `</resources>`; apostrophes are now escaped as `\'`.
+- `config/detekt.yml`: removed the `formatting` block (detekt-formatting is not applied, detekt refused the config).
+- `:core:io-api`: added `javax.inject` (catalog entry `javax-inject`, `api`) for `@Qualifier`; removed an unused
+  `CoroutineDispatcher` import that did not resolve.
+- Stray `\1` lines in `HANDOFF.md` and `docs/PROJECT_INSTRUCTIONS.md` (left by earlier patch scripts) restored.
 - Dependency gate: `tink` matched `builtInKotlin` in a Gradle warning (false positive). It now checks only
   dependency-tree lines and fails if it finds none.
 - `app` did not declare Room, so `AppModule` could not compile.

@@ -21,19 +21,20 @@
     <string name="viewer_appearance">Appearance</string>
     <string name="viewer_listen">Listen</string>
     <string name="listen_title">Read aloud</string>
-    <string name="listen_body">We are considering this feature. It isn&#x27;t available yet. Your tap is saved only on this phone.</string>
+    <string name="listen_body">We are considering this feature. It isn\'t available yet. Your tap is saved only on this phone.</string>
     <string name="listen_ok">Got it</string>
-    <string name="listen_never">Don&#x27;t show again</string>
-    <string name="about_statement">Porto has no network access. There are no ads, and technically there can&#x27;t be.</string>
+    <string name="listen_never">Don\'t show again</string>
+    <string name="about_statement">Porto has no network access. There are no ads, and technically there can\'t be.</string>
     <string name="about_check_title">How to check</string>
     <string name="about_licenses">Licenses</string>
     <string name="report_title">Beta report</string>
     <string name="report_intro">The report is a file. You decide where to send it. The contents and names of your files are never included.</string>
     <string name="report_share">Share report</string>
     <string name="settings_title">Settings</string>
-    <string name="err_unsupported">Porto can&#x27;t open this format</string>
-    <string name="err_generic">Couldn&#x27;t open the file</string>
+    <string name="err_unsupported">Porto can\'t open this format</string>
+    <string name="err_generic">Couldn\'t open the file</string>
     <string name="hint_title">Open files in Porto right away?</string>
     <string name="hint_body">In the app picker, tap Porto, then Always.</string>
     <string name="hint_later">Not now</string>
-    <string name="viewer_truncated">Only the beginning of the file is shown</string>\n</resources>
+    <string name="viewer_truncated">Only the beginning of the file is shown</string>
+</resources>
