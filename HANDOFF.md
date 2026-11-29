@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 11 applied. **Next patch number: 12.**
+State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 12 applied. **Next patch number: 13.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -146,3 +146,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 9 | CI diagnostics: `android/scripts/ci-summary.sh` puts compiler, KSP, detekt and lint lines into the run summary |
 | 10 | Compile errors from run 9: `SpoolDirs` import, no ICU `CharsetDetector`, Compose plugin removed from pdf/richtext |
 | 11 | detekt: 7 legacy findings excluded per file and rule in `config/detekt.yml` (debt, see Known gaps) |
+| 12 | UI: Open file button at the bottom of the home screen; viewer top bar hides on scroll down |

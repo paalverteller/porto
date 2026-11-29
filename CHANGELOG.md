@@ -24,6 +24,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Home screen: the "Open file" button sits at the bottom of the screen.
+- Viewer: the top bar hides when scrolling down and returns when scrolling up.
 - Root leftovers of the web prototype tidied: `package-lock.json` moved to `web-preview/`, generated `.tanstack/` removed and ignored.
 - Both workflows (`debug.yml`, `release.yml`) run only when started manually.
 - `compileSdk` is 37.1 (new property `porto.compileSdkMinor`), required by Compose 1.13 / BOM 2026.11.01.

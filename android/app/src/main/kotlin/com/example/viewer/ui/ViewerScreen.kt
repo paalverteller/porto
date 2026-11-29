@@ -5,6 +5,17 @@ import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,8 +50,11 @@ import com.example.viewer.R
 
 @Composable
 fun ViewerScreen(state: ViewerState, onBack: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize()) {
-        ViewerHeader(title = titleOf(state), onBack = onBack)
+    val headerPx = with(LocalDensity.current) { HEADER_HEIGHT.toPx() }
+    val collapse = remember(headerPx) { HeaderCollapse(headerPx) }
+    LaunchedEffect(state) { collapse.reset() }
+    Column(modifier.fillMaxSize().nestedScroll(collapse)) {
+        CollapsingHeader(collapse, headerPx) { ViewerHeader(title = titleOf(state), onBack = onBack) }
         when (state) {
             is ViewerState.Text -> TextBody(state)
             is ViewerState.External -> ExternalBody(state)
@@ -49,6 +63,44 @@ fun ViewerScreen(state: ViewerState, onBack: () -> Unit, modifier: Modifier = Mo
                 CircularProgressIndicator()
             }
         }
+    }
+}
+
+private val HEADER_HEIGHT = 56.dp
+
+// Watches the scroll of the content below (it never consumes it): scrolling down hides the bar, scrolling up shows it.
+// shift runs from -heightPx (hidden) to 0 (fully shown).
+@Stable
+private class HeaderCollapse(private val heightPx: Float) : NestedScrollConnection {
+    var shift by mutableFloatStateOf(0f)
+
+    fun reset() {
+        shift = 0f
+    }
+
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        shift = (shift + available.y).coerceIn(-heightPx, 0f)
+        return Offset.Zero
+    }
+}
+
+// Lays the bar out at its full height and reports only the visible part, so the content moves up with it.
+// shift is read in the layout phase: scrolling does not recompose.
+@Composable
+private fun CollapsingHeader(collapse: HeaderCollapse, heightPx: Float, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val full = heightPx.roundToInt()
+                val placeable = measurable.measure(constraints.copy(minHeight = full, maxHeight = full))
+                val shown = (full + collapse.shift).roundToInt().coerceIn(0, full)
+                layout(placeable.width, shown) { placeable.place(0, shown - full) }
+            }
+            .clipToBounds(),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        content()
     }
 }
 
