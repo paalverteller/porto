@@ -5,7 +5,7 @@
     <string name="home_search_hint">Search files</string>
     <string name="home_open_file">Open file</string>
     <string name="home_empty_title">Nothing here yet. Open your first file</string>
-    <string name="home_empty_formats">Supported: TXT, LOG, MD, JSON, XML, CSV, TSV, HTML, PDF, FB2, EPUB</string>
+    <string name="home_empty_formats">Supported: TXT, LOG, MD, JSON, XML, CSV, TSV, HTML, PDF, DOCX, ODT, FB2, EPUB</string>
     <string name="home_recent">Recent</string>
     <string name="file_unavailable">File unavailable</string>
     <string name="choose_again">Choose again</string>
@@ -44,4 +44,5 @@
     <string name="pdf_protected">This PDF is password protected. Porto does not open such files yet.</string>
     <string name="doc_truncated">Only part of the document is shown.</string>
     <string name="doc_empty">This document has no text.</string>
+    <string name="history_clear">Clear</string>
 </resources>

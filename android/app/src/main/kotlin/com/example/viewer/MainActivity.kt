@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun PortoRoot(viewModel: ViewerViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val history by viewModel.history.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.open(uri)
     }
@@ -70,7 +71,12 @@ private fun PortoRoot(viewModel: ViewerViewModel) {
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (state == ViewerState.Idle) {
-                PortoHome(onOpen = { picker.launch(arrayOf("*/*")) })
+                PortoHome(
+                    onOpen = { picker.launch(arrayOf("*/*")) },
+                    history = history,
+                    onOpenEntry = { entry -> viewModel.open(Uri.parse(entry.uri)) },
+                    onClearHistory = viewModel::clearHistory,
+                )
             } else {
                 ViewerScreen(state = state, onBack = viewModel::close)
             }

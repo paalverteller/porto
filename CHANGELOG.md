@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Home screen shows the last 10 opened files (name and time); one tap opens a file again, "Clear" empties the list.
+  Stored on the device only (address, name, time). Files that cannot be opened any more are removed from the list.
 - DOCX and ODT files open inside Porto (headings, paragraphs, bold/italic, bullets, tables as plain cells; no images).
   Works for Google Docs files downloaded as .docx or .odt. Old .doc and Google .gdoc link files are not supported.
 - PDF files open inside Porto (platform `PdfRenderer`): pages rendered on demand, zoom 1x / 1.5x / 2x, page counter.
@@ -68,6 +70,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [0.9.0-beta] - 2026-11-27
 
 ### Added
+- Home screen shows the last 10 opened files (name and time); one tap opens a file again, "Clear" empties the list.
+  Stored on the device only (address, name, time). Files that cannot be opened any more are removed from the list.
 - DOCX and ODT files open inside Porto (headings, paragraphs, bold/italic, bullets, tables as plain cells; no images).
   Works for Google Docs files downloaded as .docx or .odt. Old .doc and Google .gdoc link files are not supported.
 - PDF files open inside Porto (platform `PdfRenderer`): pages rendered on demand, zoom 1x / 1.5x / 2x, page counter.

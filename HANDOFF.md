@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 14 applied. **Next patch number: 15.**
+State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 15 applied. **Next patch number: 16.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -122,6 +122,11 @@ the release notes in the Android Developer Console once the id and key are final
     formats (all list items get a bullet). Old `.doc`/`.xls`/`.ppt` and Google `.gdoc` link files are still handed to
     another app; Google Docs must be downloaded as .docx, .odt or .pdf. No unit tests yet (the readers use the Android
     XmlPullParser); add Robolectric or move the readers to a JVM module with kxml2 when the real engines are wired.
+11. **History (patch 15) is interim:** `HistoryStore.kt` keeps address, name and time of the last 10 files in
+    SharedPreferences (JSON). Reopening after a restart needs a persisted read permission: reliable for files chosen
+    with "Open file", not for files another app handed over once (those are removed when they fail to open).
+    **UNVERIFIED on a device.** No per-entry delete, no search yet. The real viewer should move this to Room
+    (`DocumentEntity` already exists in `core:data`) and drop `HistoryStore`.
 
 ## Next steps, in order
 
@@ -158,3 +163,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 12 | UI: Open file button at the bottom of the home screen; viewer top bar hides on scroll down |
 | 13 | PDF opens in the interim viewer (PdfRenderer, zoom 1x-2x, page counter) |
 | 14 | DOCX and ODT text opens in the interim viewer (own zip + XmlPullParser reader, no new dependency) |
+| 15 | History of the last 10 opened files on the home screen (HistoryStore, SharedPreferences JSON) |

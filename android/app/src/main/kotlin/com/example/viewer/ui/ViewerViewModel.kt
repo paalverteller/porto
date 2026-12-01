@@ -43,9 +43,11 @@ sealed interface ViewerState {
 class ViewerViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     @IoDispatcher private val io: CoroutineDispatcher,
+    private val historyStore: HistoryStore,
 ) : ViewModel() {
     private val mutable = MutableStateFlow<ViewerState>(ViewerState.Idle)
     val state: StateFlow<ViewerState> = mutable.asStateFlow()
+    val history: StateFlow<List<HistoryEntry>> = historyStore.entries
     private var job: Job? = null
 
     fun open(uri: Uri) {
@@ -53,7 +55,7 @@ class ViewerViewModel @Inject constructor(
         releasePdf()
         mutable.value = ViewerState.Loading
         job = viewModelScope.launch {
-            mutable.value = withContext(io) { load(uri) }
+            mutable.value = withContext(io) { load(uri).also { trackHistory(uri, it) } }
         }
     }
 
@@ -61,6 +63,19 @@ class ViewerViewModel @Inject constructor(
         job?.cancel()
         releasePdf()
         mutable.value = ViewerState.Idle
+    }
+
+    fun clearHistory() {
+        viewModelScope.launch { withContext(io) { historyStore.clear() } }
+    }
+
+    // Runs on the IO dispatcher. A file that cannot be opened any more (permission gone, file deleted) leaves the list.
+    private fun trackHistory(uri: Uri, result: ViewerState) {
+        try {
+            if (result == ViewerState.Failed) historyStore.remove(uri) else historyStore.record(uri, displayName(uri))
+        } catch (expected: RuntimeException) {
+            // History is a convenience: it must never stop a file from opening.
+        }
     }
 
     private fun load(uri: Uri): ViewerState {
