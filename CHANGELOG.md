@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- DOCX and ODT files open inside Porto (headings, paragraphs, bold/italic, bullets, tables as plain cells; no images).
+  Works for Google Docs files downloaded as .docx or .odt. Old .doc and Google .gdoc link files are not supported.
 - PDF files open inside Porto (platform `PdfRenderer`): pages rendered on demand, zoom 1x / 1.5x / 2x, page counter.
   Password-protected PDFs show a message. Interim viewer: no text selection or search yet.
 - `android/scripts/ci-summary.sh`: the debug workflow now writes Kotlin `e:` lines, KSP lines, `Caused by`,
@@ -66,6 +68,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [0.9.0-beta] - 2026-11-27
 
 ### Added
+- DOCX and ODT files open inside Porto (headings, paragraphs, bold/italic, bullets, tables as plain cells; no images).
+  Works for Google Docs files downloaded as .docx or .odt. Old .doc and Google .gdoc link files are not supported.
 - PDF files open inside Porto (platform `PdfRenderer`): pages rendered on demand, zoom 1x / 1.5x / 2x, page counter.
   Password-protected PDFs show a message. Interim viewer: no text selection or search yet.
 - `android/scripts/ci-summary.sh`: the debug workflow now writes Kotlin `e:` lines, KSP lines, `Caused by`,

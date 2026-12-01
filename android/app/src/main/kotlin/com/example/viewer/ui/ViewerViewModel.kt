@@ -34,6 +34,7 @@ sealed interface ViewerState {
     data class External(val uri: Uri, val name: String, val mime: String?) : ViewerState
     data class Pdf(val name: String, val pages: PdfPages) : ViewerState
     data class PdfProtected(val name: String) : ViewerState
+    data class Doc(val name: String, val doc: OfficeDocument) : ViewerState
 }
 
 // INTERIM viewer: shows text-like files as plain source (first 2 MB). Replace with the
@@ -69,6 +70,7 @@ class ViewerViewModel @Inject constructor(
             val name = displayName(uri)
             val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
             if (isPdf(ext, mime)) return openPdf(uri, name)
+            if (isOffice(ext, mime)) return openOffice(uri, name)
             if (!isTextLike(ext, mime)) return ViewerState.External(uri, name, mime)
             val buffer = ByteArray(MAX_BYTES + 1)
             var read = 0
@@ -89,6 +91,22 @@ class ViewerViewModel @Inject constructor(
             throw e
         } catch (e: Exception) {
             ViewerState.Failed
+        }
+    }
+
+    private fun isOffice(ext: String, mime: String?): Boolean =
+        ext == "docx" || ext == "odt" || (mime != null && mime in OFFICE_MIMES)
+
+    // The zip reader needs a file; the copy is deleted as soon as the text has been extracted.
+    private fun openOffice(uri: Uri, name: String): ViewerState {
+        val file = File(File(context.cacheDir, "office"), "document.zip")
+        val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
+        return try {
+            if (copyLimited(input, file, MAX_OFFICE_FILE_BYTES)) ViewerState.Doc(name, OfficeReader.read(file)) else ViewerState.Failed
+        } catch (e: IOException) {
+            ViewerState.Failed
+        } finally {
+            file.delete()
         }
     }
 

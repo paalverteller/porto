@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 13 applied. **Next patch number: 14.**
+State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 14 applied. **Next patch number: 15.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -117,6 +117,11 @@ the release notes in the Android Developer Console once the id and key are final
    no search, no password-protected files (message only), no pinch zoom (two buttons). The `engine:pdf` module (androidx.pdf
    beta) is still unused. Planned order: 14 DOCX/ODT text viewer, 15 history of the last 10 files (reopen from a
    saved URI), 16 guided "set Porto as default" button.
+10. **DOCX/ODT (patch 14) is interim:** `OfficeDocument.kt`, `DocxReader.kt`, `OdtReader.kt`. Shows headings,
+    paragraphs, bold/italic, bullets, tables as plain cells. No images, footnotes, headers, comments, colors, numbering
+    formats (all list items get a bullet). Old `.doc`/`.xls`/`.ppt` and Google `.gdoc` link files are still handed to
+    another app; Google Docs must be downloaded as .docx, .odt or .pdf. No unit tests yet (the readers use the Android
+    XmlPullParser); add Robolectric or move the readers to a JVM module with kxml2 when the real engines are wired.
 
 ## Next steps, in order
 
@@ -152,3 +157,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 11 | detekt: 7 legacy findings excluded per file and rule in `config/detekt.yml` (debt, see Known gaps) |
 | 12 | UI: Open file button at the bottom of the home screen; viewer top bar hides on scroll down |
 | 13 | PDF opens in the interim viewer (PdfRenderer, zoom 1x-2x, page counter) |
+| 14 | DOCX and ODT text opens in the interim viewer (own zip + XmlPullParser reader, no new dependency) |

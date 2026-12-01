@@ -1,5 +1,15 @@
 package com.example.viewer.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ComponentName
@@ -75,6 +85,8 @@ fun ViewerScreen(state: ViewerState, onBack: () -> Unit, modifier: Modifier = Mo
             is ViewerState.External -> ExternalBody(state)
             is ViewerState.Pdf -> PdfBody(state)
             is ViewerState.PdfProtected -> MessageBody(stringResource(R.string.pdf_protected))
+            is ViewerState.Doc ->
+                if (state.doc.blocks.isEmpty()) MessageBody(stringResource(R.string.doc_empty)) else DocBody(state)
             ViewerState.Failed -> MessageBody(stringResource(R.string.err_generic))
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -126,6 +138,7 @@ private fun titleOf(state: ViewerState): String = when (state) {
     is ViewerState.External -> state.name
     is ViewerState.Pdf -> state.name
     is ViewerState.PdfProtected -> state.name
+    is ViewerState.Doc -> state.name
     else -> ""
 }
 
@@ -172,6 +185,79 @@ private fun TextBody(state: ViewerState.Text) {
                 fontFamily = family,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+@Composable
+private fun DocBody(state: ViewerState.Doc) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        SelectionContainer(Modifier.widthIn(max = 720.dp).fillMaxHeight()) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(state.doc.blocks) { block -> DocBlockView(block) }
+                if (state.doc.truncated) {
+                    item { Text(stringResource(R.string.doc_truncated), style = MaterialTheme.typography.bodyMedium) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DocBlockView(block: DocBlock) {
+    when (block) {
+        is DocBlock.Para -> DocParagraph(block)
+        is DocBlock.Table -> DocTable(block)
+    }
+}
+
+@Composable
+private fun DocParagraph(para: DocBlock.Para) {
+    val text = remember(para) {
+        buildAnnotatedString {
+            if (para.listItem) append("\u2022 ")
+            para.runs.forEach { run -> appendRun(run, para.heading > 0) }
+        }
+    }
+    Text(text, style = headingStyle(para.heading))
+}
+
+// Headings are bold as a whole; in body text only the runs marked bold or italic are.
+private fun AnnotatedString.Builder.appendRun(run: DocRun, heading: Boolean) {
+    val style = SpanStyle(
+        fontWeight = if (run.bold || heading) FontWeight.Bold else null,
+        fontStyle = if (run.italic) FontStyle.Italic else null,
+    )
+    withStyle(style) { append(run.text) }
+}
+
+@Composable
+private fun headingStyle(level: Int): TextStyle = when (level) {
+    0 -> MaterialTheme.typography.bodyLarge
+    1 -> MaterialTheme.typography.headlineMedium
+    2 -> MaterialTheme.typography.headlineSmall
+    3 -> MaterialTheme.typography.titleLarge
+    else -> MaterialTheme.typography.titleMedium
+}
+
+@Composable
+private fun DocTable(table: DocBlock.Table) {
+    val line = MaterialTheme.colorScheme.outlineVariant
+    Column(Modifier.fillMaxWidth()) {
+        table.rows.forEach { row ->
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { cell ->
+                    Text(
+                        text = cell,
+                        modifier = Modifier.weight(1f).border(1.dp, line).padding(6.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
         }
     }
 }

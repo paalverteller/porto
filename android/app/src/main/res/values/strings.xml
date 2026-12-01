@@ -42,4 +42,6 @@
     <string name="pdf_zoom_in">Крупнее</string>
     <string name="pdf_zoom_out">Мельче</string>
     <string name="pdf_protected">PDF защищён паролем. Порто пока не открывает такие файлы.</string>
+    <string name="doc_truncated">Показана только часть документа.</string>
+    <string name="doc_empty">В документе нет текста.</string>
 </resources>
