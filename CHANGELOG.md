@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- PDF files open inside Porto (platform `PdfRenderer`): pages rendered on demand, zoom 1x / 1.5x / 2x, page counter.
+  Password-protected PDFs show a message. Interim viewer: no text selection or search yet.
 - `android/scripts/ci-summary.sh`: the debug workflow now writes Kotlin `e:` lines, KSP lines, `Caused by`,
   detekt and lint findings into the run summary, keeps the full Gradle log as an artifact on failure and
   runs the APK build with `--continue` so every failing module is reported.
@@ -64,6 +66,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [0.9.0-beta] - 2026-11-27
 
 ### Added
+- PDF files open inside Porto (platform `PdfRenderer`): pages rendered on demand, zoom 1x / 1.5x / 2x, page counter.
+  Password-protected PDFs show a message. Interim viewer: no text selection or search yet.
 - `android/scripts/ci-summary.sh`: the debug workflow now writes Kotlin `e:` lines, KSP lines, `Caused by`,
   detekt and lint findings into the run summary, keeps the full Gradle log as an artifact on failure and
   runs the APK build with `--continue` so every failing module is reported.

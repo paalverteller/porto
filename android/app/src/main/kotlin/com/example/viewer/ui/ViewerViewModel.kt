@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
@@ -30,6 +32,8 @@ sealed interface ViewerState {
         val truncated: Boolean,
     ) : ViewerState
     data class External(val uri: Uri, val name: String, val mime: String?) : ViewerState
+    data class Pdf(val name: String, val pages: PdfPages) : ViewerState
+    data class PdfProtected(val name: String) : ViewerState
 }
 
 // INTERIM viewer: shows text-like files as plain source (first 2 MB). Replace with the
@@ -45,6 +49,7 @@ class ViewerViewModel @Inject constructor(
 
     fun open(uri: Uri) {
         job?.cancel()
+        releasePdf()
         mutable.value = ViewerState.Loading
         job = viewModelScope.launch {
             mutable.value = withContext(io) { load(uri) }
@@ -53,6 +58,7 @@ class ViewerViewModel @Inject constructor(
 
     fun close() {
         job?.cancel()
+        releasePdf()
         mutable.value = ViewerState.Idle
     }
 
@@ -62,6 +68,7 @@ class ViewerViewModel @Inject constructor(
             val mime = resolver.getType(uri)
             val name = displayName(uri)
             val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+            if (isPdf(ext, mime)) return openPdf(uri, name)
             if (!isTextLike(ext, mime)) return ViewerState.External(uri, name, mime)
             val buffer = ByteArray(MAX_BYTES + 1)
             var read = 0
@@ -83,6 +90,35 @@ class ViewerViewModel @Inject constructor(
         } catch (e: Exception) {
             ViewerState.Failed
         }
+    }
+
+    private fun isPdf(ext: String, mime: String?): Boolean = ext == "pdf" || mime == "application/pdf"
+
+    // PdfRenderer needs a seekable file; some providers only hand out a pipe, so the PDF is copied to the cache first.
+    private fun openPdf(uri: Uri, name: String): ViewerState {
+        val dir = File(context.cacheDir, "pdf")
+        dir.listFiles()?.forEach { it.delete() }
+        dir.mkdirs()
+        val file = File(dir, "view.pdf")
+        val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
+        input.use { source -> file.outputStream().use { target -> source.copyTo(target) } }
+        return try {
+            ViewerState.Pdf(name, PdfPages.open(file, io))
+        } catch (e: SecurityException) {
+            file.delete()
+            ViewerState.PdfProtected(name)
+        } catch (e: IOException) {
+            file.delete()
+            ViewerState.Failed
+        }
+    }
+
+    private fun releasePdf() {
+        (mutable.value as? ViewerState.Pdf)?.pages?.close()
+    }
+
+    override fun onCleared() {
+        releasePdf()
     }
 
     private fun isTextLike(ext: String, mime: String?): Boolean {

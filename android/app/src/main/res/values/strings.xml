@@ -37,4 +37,9 @@
     <string name="hint_body">В окне выбора приложения нажмите «Порто», затем «Всегда».</string>
     <string name="hint_later">Не сейчас</string>
     <string name="viewer_truncated">Показана только начальная часть файла</string>
+    <string name="pdf_page">Страница %1$d</string>
+    <string name="pdf_page_of">%1$d / %2$d</string>
+    <string name="pdf_zoom_in">Крупнее</string>
+    <string name="pdf_zoom_out">Мельче</string>
+    <string name="pdf_protected">PDF защищён паролем. Порто пока не открывает такие файлы.</string>
 </resources>

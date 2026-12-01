@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 12 applied. **Next patch number: 13.**
+State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 13 applied. **Next patch number: 14.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -113,6 +113,10 @@ the release notes in the Android Developer Console once the id and key are final
 7. **Migrate to built-in Kotlin** (removes the AGP deprecation warning): separate task after green.
 8. **detekt debt (patch 11):** per-file rule exclusions in `android/config/detekt.yml` (marked "Debt").
    Remove each exclusion when the file is refactored or deleted (`ViewerViewModel.kt` is deleted with the interim viewer).
+9. **PDF (patch 13) is interim:** `PdfPages.kt` + `ViewerScreen.kt` use the platform `PdfRenderer`: no text selection,
+   no search, no password-protected files (message only), no pinch zoom (two buttons). The `engine:pdf` module (androidx.pdf
+   beta) is still unused. Planned order: 14 DOCX/ODT text viewer, 15 history of the last 10 files (reopen from a
+   saved URI), 16 guided "set Porto as default" button.
 
 ## Next steps, in order
 
@@ -147,3 +151,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 10 | Compile errors from run 9: `SpoolDirs` import, no ICU `CharsetDetector`, Compose plugin removed from pdf/richtext |
 | 11 | detekt: 7 legacy findings excluded per file and rule in `config/detekt.yml` (debt, see Known gaps) |
 | 12 | UI: Open file button at the bottom of the home screen; viewer top bar hides on scroll down |
+| 13 | PDF opens in the interim viewer (PdfRenderer, zoom 1x-2x, page counter) |

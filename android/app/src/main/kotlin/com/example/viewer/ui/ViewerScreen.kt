@@ -16,6 +16,21 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +73,8 @@ fun ViewerScreen(state: ViewerState, onBack: () -> Unit, modifier: Modifier = Mo
         when (state) {
             is ViewerState.Text -> TextBody(state)
             is ViewerState.External -> ExternalBody(state)
+            is ViewerState.Pdf -> PdfBody(state)
+            is ViewerState.PdfProtected -> MessageBody(stringResource(R.string.pdf_protected))
             ViewerState.Failed -> MessageBody(stringResource(R.string.err_generic))
             else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -107,6 +124,8 @@ private fun CollapsingHeader(collapse: HeaderCollapse, heightPx: Float, content:
 private fun titleOf(state: ViewerState): String = when (state) {
     is ViewerState.Text -> state.name
     is ViewerState.External -> state.name
+    is ViewerState.Pdf -> state.name
+    is ViewerState.PdfProtected -> state.name
     else -> ""
 }
 
@@ -153,6 +172,87 @@ private fun TextBody(state: ViewerState.Text) {
                 fontFamily = family,
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+    }
+}
+
+private val PDF_ZOOMS = listOf(1f, 1.5f, 2f)
+private const val MAX_PDF_WIDTH_PX = 2400
+
+@Composable
+private fun PdfBody(state: ViewerState.Pdf) {
+    var zoomStep by remember { mutableIntStateOf(0) }
+    val listState = rememberLazyListState()
+    val current by remember { derivedStateOf { listState.firstVisibleItemIndex + 1 } }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val pageWidth = maxWidth * PDF_ZOOMS[zoomStep]
+        val widthPx = with(LocalDensity.current) { pageWidth.roundToPx() }.coerceAtMost(MAX_PDF_WIDTH_PX)
+        PdfPageList(state.pages, listState, pageWidth, widthPx)
+        PdfControls(
+            current = current,
+            total = state.pages.pageCount,
+            canZoomIn = zoomStep < PDF_ZOOMS.lastIndex,
+            canZoomOut = zoomStep > 0,
+            onZoomIn = { zoomStep += 1 },
+            onZoomOut = { zoomStep -= 1 },
+            modifier = Modifier.align(Alignment.BottomEnd),
+        )
+    }
+}
+
+@Composable
+private fun PdfPageList(pages: PdfPages, listState: LazyListState, pageWidth: Dp, widthPx: Int) {
+    Box(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.width(pageWidth).fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(pages.pageCount) { index -> PdfPage(pages, index, widthPx) }
+        }
+    }
+}
+
+@Composable
+private fun PdfPage(pages: PdfPages, index: Int, widthPx: Int) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, pages, index, widthPx) {
+        value = pages.render(index, widthPx)
+    }
+    val ratio = bitmap?.let { it.width.toFloat() / it.height } ?: pages.firstPageRatio
+    Box(Modifier.fillMaxWidth().aspectRatio(ratio)) {
+        bitmap?.let {
+            Image(
+                bitmap = it.asImageBitmap(),
+                contentDescription = stringResource(R.string.pdf_page, index + 1),
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PdfControls(
+    current: Int,
+    total: Int,
+    canZoomIn: Boolean,
+    canZoomOut: Boolean,
+    onZoomIn: () -> Unit,
+    onZoomOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.padding(12.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(stringResource(R.string.pdf_page_of, current, total), style = MaterialTheme.typography.labelLarge)
+            TextButton(onClick = onZoomOut, enabled = canZoomOut) { Text(stringResource(R.string.pdf_zoom_out)) }
+            TextButton(onClick = onZoomIn, enabled = canZoomIn) { Text(stringResource(R.string.pdf_zoom_in)) }
         }
     }
 }

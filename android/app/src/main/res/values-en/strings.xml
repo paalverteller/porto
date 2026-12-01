@@ -37,4 +37,9 @@
     <string name="hint_body">In the app picker, tap Porto, then Always.</string>
     <string name="hint_later">Not now</string>
     <string name="viewer_truncated">Only the beginning of the file is shown</string>
+    <string name="pdf_page">Page %1$d</string>
+    <string name="pdf_page_of">%1$d / %2$d</string>
+    <string name="pdf_zoom_in">Zoom in</string>
+    <string name="pdf_zoom_out">Zoom out</string>
+    <string name="pdf_protected">This PDF is password protected. Porto does not open such files yet.</string>
 </resources>
