@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 15 applied. **Next patch number: 16.**
+State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 16 applied. **Next patch number: 17.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -127,6 +127,11 @@ the release notes in the Android Developer Console once the id and key are final
     with "Open file", not for files another app handed over once (those are removed when they fail to open).
     **UNVERIFIED on a device.** No per-entry delete, no search yet. The real viewer should move this to Room
     (`DocumentEntity` already exists in `core:data`) and drop `HistoryStore`.
+12. **Default viewer (patch 16):** `DefaultApps.kt`, `DefaultAppDialog.kt`. Android only allows the default to be chosen in its
+    own "open with ... Always" window, per file type; the dialog guides to it and shows the app that holds the default.
+    Defaults are per MIME type: a file manager that sends another type (for example `application/octet-stream` for .md)
+    is not covered. **UNVERIFIED on devices** (manufacturer variants of the system window and of "Open by default").
+    The manifest now lists DOCX and ODT; before patch 16 Android never offered Porto for them.
 
 ## Next steps, in order
 
@@ -164,3 +169,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 13 | PDF opens in the interim viewer (PdfRenderer, zoom 1x-2x, page counter) |
 | 14 | DOCX and ODT text opens in the interim viewer (own zip + XmlPullParser reader, no new dependency) |
 | 15 | History of the last 10 opened files on the home screen (HistoryStore, SharedPreferences JSON) |
+| 16 | "Set as default" guided dialog; DOCX/ODT added to the VIEW and SEND filters; `<queries>` for default lookup |

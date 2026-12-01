@@ -45,4 +45,20 @@
     <string name="doc_truncated">Показана только часть документа.</string>
     <string name="doc_empty">В документе нет текста.</string>
     <string name="history_clear">Очистить</string>
+    <string name="default_button">По умолчанию</string>
+    <string name="default_title">Порто по умолчанию</string>
+    <string name="default_intro">Android позволяет выбрать программу по умолчанию только в своём окне и отдельно для каждого типа файлов. Выберите тип, затем любой файл этого типа.</string>
+    <string name="default_kind_pdf">PDF</string>
+    <string name="default_kind_docx">DOCX (Word, Google Документы)</string>
+    <string name="default_kind_odt">ODT</string>
+    <string name="default_kind_text">TXT (текст)</string>
+    <string name="default_kind_markdown">Markdown (MD)</string>
+    <string name="default_status_ours">Готово: этот тип файлов уже открывается в Порто.</string>
+    <string name="default_status_notset">Сейчас по умолчанию ничего не выбрано. Нажмите «Продолжить»: Android спросит, чем открыть файл. Выберите Порто и нажмите «Всегда».</string>
+    <string name="default_status_other">Сейчас этот тип файлов по умолчанию открывает %1$s. Откройте настройки этого приложения, найдите «Открывать по умолчанию» (или «Значения по умолчанию») и очистите их. Потом нажмите «Проверить снова».</string>
+    <string name="default_continue">Продолжить</string>
+    <string name="default_settings">Открыть настройки</string>
+    <string name="default_recheck">Проверить снова</string>
+    <string name="default_back">Назад</string>
+    <string name="default_close">Закрыть</string>
 </resources>

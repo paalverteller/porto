@@ -45,4 +45,20 @@
     <string name="doc_truncated">Only part of the document is shown.</string>
     <string name="doc_empty">This document has no text.</string>
     <string name="history_clear">Clear</string>
+    <string name="default_button">Set as default</string>
+    <string name="default_title">Make Porto the default</string>
+    <string name="default_intro">Android lets you choose the default app only in its own window, separately for each file type. Pick a type, then any file of that type.</string>
+    <string name="default_kind_pdf">PDF</string>
+    <string name="default_kind_docx">DOCX (Word, Google Docs)</string>
+    <string name="default_kind_odt">ODT</string>
+    <string name="default_kind_text">TXT (text)</string>
+    <string name="default_kind_markdown">Markdown (MD)</string>
+    <string name="default_status_ours">Done: this file type already opens in Porto.</string>
+    <string name="default_status_notset">No default is set yet. Tap Continue: Android will ask which app to use. Choose Porto and tap Always.</string>
+    <string name="default_status_other">This file type currently opens in %1$s by default. Open the settings of that app, find Open by default (or Defaults) and clear them. Then tap Check again.</string>
+    <string name="default_continue">Continue</string>
+    <string name="default_settings">Open settings</string>
+    <string name="default_recheck">Check again</string>
+    <string name="default_back">Back</string>
+    <string name="default_close">Close</string>
 </resources>

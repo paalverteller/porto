@@ -17,10 +17,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.viewer.core.designsystem.PortoTheme
+import com.example.viewer.ui.DefaultAppDialog
 import com.example.viewer.ui.PortoHome
 import com.example.viewer.ui.ViewerScreen
 import com.example.viewer.ui.ViewerState
@@ -64,6 +68,7 @@ class MainActivity : ComponentActivity() {
 private fun PortoRoot(viewModel: ViewerViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    var showDefault by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.open(uri)
     }
@@ -76,10 +81,12 @@ private fun PortoRoot(viewModel: ViewerViewModel) {
                     history = history,
                     onOpenEntry = { entry -> viewModel.open(Uri.parse(entry.uri)) },
                     onClearHistory = viewModel::clearHistory,
+                    onDefault = { showDefault = true },
                 )
             } else {
                 ViewerScreen(state = state, onBack = viewModel::close)
             }
         }
     }
+    if (showDefault) DefaultAppDialog(onDismiss = { showDefault = false })
 }

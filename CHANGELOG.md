@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- "Set as default" button (home screen, above "Open file"): a guided path through Android's own "open with / Always"
+  window for PDF, DOCX, ODT, TXT and Markdown, with a shortcut to the settings of the app that currently holds the default.
 - Home screen shows the last 10 opened files (name and time); one tap opens a file again, "Clear" empties the list.
   Stored on the device only (address, name, time). Files that cannot be opened any more are removed from the list.
 - DOCX and ODT files open inside Porto (headings, paragraphs, bold/italic, bullets, tables as plain cells; no images).
@@ -41,6 +43,7 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 - The browser prototype moved to `web-preview/`; the product spec moved to `docs/SPEC.md`.
 
 ### Fixed
+- Manifest: DOCX and ODT were missing from the VIEW and SEND filters, so Android never offered Porto for them.
 - detekt: seven findings in code generated before the first compile are excluded per file and rule
   (`config/detekt.yml`, marked "Debt"); all rules stay active for new code.
 - `:core:data`: `DocumentRepository` did not import `SpoolDirs` (KSP: "could not be resolved").
@@ -70,6 +73,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [0.9.0-beta] - 2026-11-27
 
 ### Added
+- "Set as default" button (home screen, above "Open file"): a guided path through Android's own "open with / Always"
+  window for PDF, DOCX, ODT, TXT and Markdown, with a shortcut to the settings of the app that currently holds the default.
 - Home screen shows the last 10 opened files (name and time); one tap opens a file again, "Clear" empties the list.
   Stored on the device only (address, name, time). Files that cannot be opened any more are removed from the list.
 - DOCX and ODT files open inside Porto (headings, paragraphs, bold/italic, bullets, tables as plain cells; no images).

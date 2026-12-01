@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ fun PortoHome(
     history: List<HistoryEntry>,
     onOpenEntry: (HistoryEntry) -> Unit,
     onClearHistory: () -> Unit,
+    onDefault: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -44,6 +46,14 @@ fun PortoHome(
                 .fillMaxWidth(),
         ) {
             HomeIntro(history, onOpenEntry, onClearHistory, Modifier.weight(1f))
+            OutlinedButton(
+                onClick = onDefault,
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .padding(horizontal = 24.dp),
+            ) {
+                Text(stringResource(R.string.default_button))
+            }
             Button(
                 onClick = onOpen,
                 modifier = Modifier
