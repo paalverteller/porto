@@ -10,7 +10,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,19 +80,33 @@ private fun PortoRoot(viewModel: ViewerViewModel) {
     }
     BackHandler(enabled = state != ViewerState.Idle) { viewModel.close() }
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            if (state == ViewerState.Idle) {
-                PortoHome(
-                    onOpen = { picker.launch(arrayOf("*/*")) },
-                    history = history,
-                    onOpenEntry = { entry -> viewModel.open(Uri.parse(entry.uri)) },
-                    onClearHistory = viewModel::clearHistory,
-                    onDefault = { showDefault = true },
-                )
-            } else {
-                ViewerScreen(state = state, onBack = viewModel::close)
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                if (state == ViewerState.Idle) {
+                    PortoHome(
+                        onOpen = { picker.launch(arrayOf("*/*")) },
+                        history = history,
+                        onOpenEntry = { entry -> viewModel.open(Uri.parse(entry.uri)) },
+                        onClearHistory = viewModel::clearHistory,
+                        onDefault = { showDefault = true },
+                    )
+                } else {
+                    ViewerScreen(state = state, onBack = viewModel::close)
+                }
             }
+            StatusBarScrim(Modifier.align(Alignment.TopStart))
         }
     }
     if (showDefault) DefaultAppDialog(onDismiss = { showDefault = false })
+}
+
+// An opaque strip over the status bar, drawn last: nothing from the screen can show behind the clock and icons.
+@Composable
+private fun StatusBarScrim(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsTopHeight(WindowInsets.statusBars)
+            .background(MaterialTheme.colorScheme.background),
+    )
 }

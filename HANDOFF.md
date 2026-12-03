@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-11-29. Version `0.9.0-beta`. Patches 1 to 16 applied. **Next patch number: 17.**
+State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 17 applied. **Next patch number: 18.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -132,6 +132,12 @@ the release notes in the Android Developer Console once the id and key are final
     Defaults are per MIME type: a file manager that sends another type (for example `application/octet-stream` for .md)
     is not covered. **UNVERIFIED on devices** (manufacturer variants of the system window and of "Open by default").
     The manifest now lists DOCX and ODT; before patch 16 Android never offered Porto for them.
+13. **Header and selection (patch 17):** `ViewerScreen.kt` fades the top bar out while it hides and
+    `MainActivity.kt` draws an opaque strip over the status bar. The cause of the title riding onto the status bar
+    was not reproduced (**UNVERIFIED on a device**). Text files use one `SelectionContainer` around the list, with
+    lines grouped in blocks (40 lines or about 8000 characters); a selection can only span blocks that are on screen
+    at that moment. DOCX/ODT were already selectable.
+    PDF pages are images: no selection until the PDF engine is wired.
 
 ## Next steps, in order
 
@@ -170,3 +176,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 14 | DOCX and ODT text opens in the interim viewer (own zip + XmlPullParser reader, no new dependency) |
 | 15 | History of the last 10 opened files on the home screen (HistoryStore, SharedPreferences JSON) |
 | 16 | "Set as default" guided dialog; DOCX/ODT added to the VIEW and SEND filters; `<queries>` for default lookup |
+| 17 | Viewer: title bar fades while hiding, opaque status bar strip, selectable text in the text viewer |

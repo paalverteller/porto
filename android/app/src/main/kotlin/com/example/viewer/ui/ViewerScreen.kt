@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -97,6 +98,9 @@ fun ViewerScreen(state: ViewerState, onBack: () -> Unit, modifier: Modifier = Mo
 
 private val HEADER_HEIGHT = 56.dp
 
+// The title is fully visible until the bar is this much shown, then fades to nothing at 0.
+private const val FADE_END = 0.5f
+
 // Watches the scroll of the content below (it never consumes it): scrolling down hides the bar, scrolling up shows it.
 // shift runs from -heightPx (hidden) to 0 (fully shown).
 @Stable
@@ -106,6 +110,9 @@ private class HeaderCollapse(private val heightPx: Float) : NestedScrollConnecti
     fun reset() {
         shift = 0f
     }
+
+    // 1 while the bar is fully shown, 0 once it is half hidden: the title fades out before it reaches the top edge.
+    fun titleAlpha(): Float = (((heightPx + shift) / heightPx - FADE_END) / (1f - FADE_END)).coerceIn(0f, 1f)
 
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
         shift = (shift + available.y).coerceIn(-heightPx, 0f)
@@ -126,7 +133,8 @@ private fun CollapsingHeader(collapse: HeaderCollapse, heightPx: Float, content:
                 val shown = (full + collapse.shift).roundToInt().coerceIn(0, full)
                 layout(placeable.width, shown) { placeable.place(0, shown - full) }
             }
-            .clipToBounds(),
+            .clipToBounds()
+            .graphicsLayer { alpha = collapse.titleAlpha() },
         contentAlignment = Alignment.CenterStart,
     ) {
         content()
@@ -161,32 +169,59 @@ private fun ViewerHeader(title: String, onBack: () -> Unit) {
 }
 
 // Long lines wrap inside the screen width; there is no horizontal overflow.
+// The whole list is selectable (long press, drag the handles, Copy). Lines are grouped into blocks so one
+// selection can cover many lines; it can only span blocks that are on screen at that moment.
 @Composable
 private fun TextBody(state: ViewerState.Text) {
     val family = if (state.monospace) FontFamily.Monospace else FontFamily.Default
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        if (state.truncated) {
-            item {
+    val blocks = remember(state.lines) { textBlocks(state.lines) }
+    SelectionContainer(Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        ) {
+            if (state.truncated) {
+                item {
+                    Text(
+                        text = stringResource(R.string.viewer_truncated),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+            }
+            items(blocks) { block ->
                 Text(
-                    text = stringResource(R.string.viewer_truncated),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp),
+                    text = block.ifEmpty { " " },
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontFamily = family,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
-        items(state.lines) { line ->
-            Text(
-                text = line.ifEmpty { " " },
-                style = MaterialTheme.typography.bodyLarge,
-                fontFamily = family,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
     }
+}
+
+private const val TEXT_BLOCK_LINES = 40
+private const val TEXT_BLOCK_CHARS = 8000
+
+// Joins lines into blocks of at most TEXT_BLOCK_LINES lines and about TEXT_BLOCK_CHARS characters.
+private fun textBlocks(lines: List<String>): List<String> {
+    val blocks = ArrayList<String>()
+    val current = StringBuilder()
+    var count = 0
+    for (line in lines) {
+        if (count > 0 && (count >= TEXT_BLOCK_LINES || current.length + line.length > TEXT_BLOCK_CHARS)) {
+            blocks.add(current.toString())
+            current.setLength(0)
+            count = 0
+        }
+        if (count > 0) current.append('\n')
+        current.append(line)
+        count++
+    }
+    if (count > 0) blocks.add(current.toString())
+    return blocks
 }
 
 @Composable
