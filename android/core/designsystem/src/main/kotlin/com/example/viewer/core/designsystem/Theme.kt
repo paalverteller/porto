@@ -30,6 +30,7 @@ private val LightColors = lightColorScheme(
     onSurface = Color.from(Palette.Light.onSurface),
     onSurfaceVariant = Color.from(Palette.Light.onSurfaceVariant),
     outline = Color.from(Palette.Light.outline),
+    outlineVariant = Color.from(Palette.Light.outlineVariant),
     primary = Color.from(Palette.Light.primary),
     onPrimary = Color.from(Palette.Light.onPrimary),
     primaryContainer = Color.from(Palette.Light.primaryContainer),
@@ -48,6 +49,7 @@ private val DarkColors = darkColorScheme(
     onSurface = Color.from(Palette.Dark.onSurface),
     onSurfaceVariant = Color.from(Palette.Dark.onSurfaceVariant),
     outline = Color.from(Palette.Dark.outline),
+    outlineVariant = Color.from(Palette.Dark.outlineVariant),
     primary = Color.from(Palette.Dark.primary),
     onPrimary = Color.from(Palette.Dark.onPrimary),
     primaryContainer = Color.from(Palette.Dark.primaryContainer),
@@ -57,12 +59,26 @@ private val DarkColors = darkColorScheme(
     onError = Color.from(Palette.Dark.onError),
 )
 
+// Every text role uses Inter, so buttons, dialogs and tables match the headings.
+// Roles the spec does not size follow the Material 3 type scale.
+private val BaseType = Typography()
+
+private fun TextStyle.inter() = copy(fontFamily = Inter)
+
 private val PortoType = Typography(
+    displayLarge = BaseType.displayLarge.inter(),
+    displayMedium = BaseType.displayMedium.inter(),
     displaySmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 36.sp, lineHeight = 44.sp),
+    headlineLarge = BaseType.headlineLarge.inter(),
+    headlineMedium = BaseType.headlineMedium.inter(),
     headlineSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
     titleLarge = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
+    titleMedium = BaseType.titleMedium.inter(),
+    titleSmall = BaseType.titleSmall.inter(),
     bodyLarge = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 24.sp),
     bodyMedium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 24.sp),
+    bodySmall = BaseType.bodySmall.inter(),
+    labelLarge = BaseType.labelLarge.inter(),
     labelMedium = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Medium, fontSize = 12.sp, lineHeight = 16.sp),
     labelSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
 )

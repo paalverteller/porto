@@ -1,5 +1,6 @@
 package com.example.viewer.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -19,6 +20,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -54,11 +56,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +73,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.viewer.MainActivity
 import com.example.viewer.R
+import com.example.viewer.core.designsystem.PortoBorder
+import com.example.viewer.core.designsystem.PortoButton
+import com.example.viewer.core.designsystem.PortoShapes
+import com.example.viewer.core.designsystem.PortoTextButton
 
 @Composable
 fun ViewerScreen(state: ViewerState, onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -124,6 +128,7 @@ private class HeaderCollapse(private val heightPx: Float) : NestedScrollConnecti
 // shift is read in the layout phase: scrolling does not recompose.
 @Composable
 private fun CollapsingHeader(collapse: HeaderCollapse, heightPx: Float, content: @Composable () -> Unit) {
+    val line = MaterialTheme.colorScheme.outlineVariant
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -134,7 +139,11 @@ private fun CollapsingHeader(collapse: HeaderCollapse, heightPx: Float, content:
                 layout(placeable.width, shown) { placeable.place(0, shown - full) }
             }
             .clipToBounds()
-            .graphicsLayer { alpha = collapse.titleAlpha() },
+            .graphicsLayer { alpha = collapse.titleAlpha() }
+            .drawBehind {
+                val stroke = PortoBorder.hairline.toPx()
+                drawLine(line, Offset(0f, size.height - stroke / 2f), Offset(size.width, size.height - stroke / 2f), stroke)
+            },
         contentAlignment = Alignment.CenterStart,
     ) {
         content()
@@ -157,7 +166,7 @@ private fun ViewerHeader(title: String, onBack: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onBack) { Text(stringResource(R.string.viewer_back)) }
+        PortoTextButton(onClick = onBack) { Text(stringResource(R.string.viewer_back)) }
         Text(
             text = title,
             style = MaterialTheme.typography.titleLarge,
@@ -363,8 +372,9 @@ private fun PdfControls(
 ) {
     Surface(
         modifier = modifier.padding(12.dp),
-        shape = MaterialTheme.shapes.medium,
+        shape = PortoShapes.pill,
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+        border = BorderStroke(PortoBorder.hairline, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp),
@@ -372,8 +382,8 @@ private fun PdfControls(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(stringResource(R.string.pdf_page_of, current, total), style = MaterialTheme.typography.labelLarge)
-            TextButton(onClick = onZoomOut, enabled = canZoomOut) { Text(stringResource(R.string.pdf_zoom_out)) }
-            TextButton(onClick = onZoomIn, enabled = canZoomIn) { Text(stringResource(R.string.pdf_zoom_in)) }
+            PortoTextButton(onClick = onZoomOut, enabled = canZoomOut) { Text(stringResource(R.string.pdf_zoom_out)) }
+            PortoTextButton(onClick = onZoomIn, enabled = canZoomIn) { Text(stringResource(R.string.pdf_zoom_in)) }
         }
     }
 }
@@ -387,7 +397,7 @@ private fun ExternalBody(state: ViewerState.External) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(text = stringResource(R.string.err_unsupported), style = MaterialTheme.typography.headlineSmall)
-        Button(onClick = { failed = !openExternally(context, state) }) {
+        PortoButton(onClick = { failed = !openExternally(context, state) }) {
             Text(stringResource(R.string.open_in_other))
         }
         if (failed) {

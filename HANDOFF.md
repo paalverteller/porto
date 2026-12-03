@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 17 applied. **Next patch number: 18.**
+State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 18 applied. **Next patch number: 19.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -138,6 +138,14 @@ the release notes in the Android Developer Console once the id and key are final
     lines grouped in blocks (40 lines or about 8000 characters); a selection can only span blocks that are on screen
     at that moment. DOCX/ODT were already selectable.
     PDF pages are images: no selection until the PDF engine is wired.
+14. **Look and feel (patch 18):** `core/designsystem/.../Tokens.kt` holds the radius and border tokens, `PortoShapes`
+    (pill for buttons, 16 dp smooth corner for grouped containers), and `PortoButton` / `PortoOutlinedButton` /
+    `PortoTextButton` (press 0.97, hover 1.02, 120 ms ease-out, focus ring, still when system animations are off).
+    Every text role now uses Inter (before, buttons, titleMedium, bodySmall used the system font). `outlineVariant`
+    was added to `Palette` (it was missing: the table borders used the Material default). The smooth corner is a
+    cubic approximation, not a true superellipse. The history list is one grouped container with hairline dividers.
+    No Material 3 Expressive API is used (they are `@ExperimentalMaterial3ExpressiveApi`). **UNVERIFIED: not compiled,
+    not seen on a device.**
 
 ## Next steps, in order
 
@@ -177,3 +185,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 15 | History of the last 10 opened files on the home screen (HistoryStore, SharedPreferences JSON) |
 | 16 | "Set as default" guided dialog; DOCX/ODT added to the VIEW and SEND filters; `<queries>` for default lookup |
 | 17 | Viewer: title bar fades while hiding, opaque status bar strip, selectable text in the text viewer |
+| 18 | UI: design tokens, smooth card corners, tactile pill buttons, Inter for all text roles, outlineVariant |

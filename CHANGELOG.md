@@ -32,6 +32,10 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Look and feel: pill buttons with a press and hover response (transform only, 120 ms, off when system animations are off)
+  and a focus ring; a 16 dp smooth-corner grouped container with hairline dividers for the recent files; a hairline
+  under the viewer header and around the PDF controls; Inter for every text role; design tokens in `core:designsystem`.
+- Palette: added `outlineVariant` (the table borders used the Material default).
 - Home screen: the "Open file" button sits at the bottom of the screen.
 - Viewer: the top bar hides when scrolling down and returns when scrolling up.
 - Root leftovers of the web prototype tidied: `package-lock.json` moved to `web-preview/`, generated `.tanstack/` removed and ignored.

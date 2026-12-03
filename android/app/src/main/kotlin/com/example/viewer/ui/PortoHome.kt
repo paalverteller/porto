@@ -1,6 +1,7 @@
 package com.example.viewer.ui
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,15 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -26,6 +27,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.viewer.R
+import com.example.viewer.core.designsystem.PortoBorder
+import com.example.viewer.core.designsystem.PortoButton
+import com.example.viewer.core.designsystem.PortoOutlinedButton
+import com.example.viewer.core.designsystem.PortoShapes
+import com.example.viewer.core.designsystem.PortoTextButton
 
 // The text and the list of recent files scroll above a button that stays at the bottom.
 // The column keeps a readable width on wide screens.
@@ -46,7 +52,7 @@ fun PortoHome(
                 .fillMaxWidth(),
         ) {
             HomeIntro(history, onOpenEntry, onClearHistory, Modifier.weight(1f))
-            OutlinedButton(
+            PortoOutlinedButton(
                 onClick = onDefault,
                 modifier = Modifier
                     .align(Alignment.End)
@@ -54,11 +60,12 @@ fun PortoHome(
             ) {
                 Text(stringResource(R.string.default_button))
             }
-            Button(
+            PortoButton(
                 onClick = onOpen,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .heightIn(min = 52.dp),
             ) {
                 Text(stringResource(R.string.home_open_file))
             }
@@ -118,9 +125,22 @@ private fun HistoryList(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
-        TextButton(onClick = onClear) { Text(stringResource(R.string.history_clear)) }
+        PortoTextButton(onClick = onClear) { Text(stringResource(R.string.history_clear)) }
     }
-    entries.forEach { entry -> HistoryRow(entry, onOpenEntry) }
+    val line = MaterialTheme.colorScheme.outlineVariant
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = PortoShapes.card,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = BorderStroke(PortoBorder.hairline, line),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            entries.forEachIndexed { index, entry ->
+                if (index > 0) HorizontalDivider(color = line)
+                HistoryRow(entry, onOpenEntry)
+            }
+        }
+    }
 }
 
 @Composable
@@ -130,7 +150,7 @@ private fun HistoryRow(entry: HistoryEntry, onOpen: (HistoryEntry) -> Unit) {
         Modifier
             .fillMaxWidth()
             .clickable { onOpen(entry) }
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
             text = entry.name,
