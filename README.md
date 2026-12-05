@@ -8,14 +8,26 @@ so your files cannot leave the phone.
 
 ## Formats
 
-TXT, LOG, MD, JSON, XML, CSV, TSV, HTML (as source), PDF, FB2, EPUB.
-Text-like files open in the interim viewer; the other formats are being moved onto their own engines.
+TXT, LOG, MD, JSON, XML, CSV, TSV, HTML (as source), PDF, DOCX, ODT, FB2, EPUB.
+Text-like files, PDF, DOCX and ODT open inside Porto (interim viewer). EPUB and FB2 are handed to another app for now;
+the real engines are being wired in.
+
+## Features
+
+- Opens files from the file picker or from any app's "open with" (also "send to"); the last 10 files are on the home screen.
+- **Share** button in the top bar (it hides with the bar while you scroll): sends a copy of the open file through
+  Android's share sheet. Porto adds no permission for this.
+- "Set as default" guides you through Android's own "open with / Always" window.
+- Dark theme follows the system.
 
 ## Install
 
 Signed APKs are attached to each [GitHub Release](../../releases). Download the `.apk`, compare it with the SHA-256
 shown in the release notes, and open it on the phone. Android may ask you to allow installs from your browser or file
-manager, and Play Protect may offer to scan the app.
+manager, and Play Protect may offer to scan the app. On devices where Google's developer verification is enforced
+(Brazil, Indonesia, Singapore, Thailand since 2026-09-30; global in 2027) an app from an unregistered developer needs
+Android's one-time "advanced flow" or `adb install`; see [`docs/SIGNING.md`](docs/SIGNING.md).
+On a public repository you can also check where a download was built: `gh attestation verify porto-<version>.apk -R <owner>/<repo>`.
 
 ## Build
 
@@ -32,16 +44,21 @@ cd android
 
 Both workflows run only when you start them: GitHub > Actions > pick the workflow > Run workflow.
 
-- **Android debug**: debug APK, plus unit tests, lint, detekt and gates (optional checkbox).
+- **Android debug**: debug APK, plus unit tests, lint, detekt and gates (optional checkbox). The run summary shows an
+  APK facts table (application id, targetSdk, signer, 16 KB alignment, permissions). With the optional secret
+  `PORTO_DEBUG_KEYSTORE_B64` every debug APK has the same signing key.
 - **Android release**: enter a version such as `0.9.1-beta`. It builds and signs the APK, runs the gates, creates the tag
   `v0.9.1-beta` and a GitHub Release with the APK, a `.sha256` file, and the signing fingerprint.
-  Version name = the version you enter; version code = the run number.
+  Accepted versions: `1.2.3` and `1.2.3-alpha|beta|rc[.N]`. The version code is derived from the version
+  (`0.9.1-beta` = 90131, `1.0.0` = 1000099), so it always grows with the version. Tick `dry_run` to build and check
+  without publishing. Run it from the default branch.
 
 Signing keys come from repository secrets (see [`docs/SIGNING.md`](docs/SIGNING.md)). Keystores are never committed.
 
 ## Repository layout
 
 ```
+.github/        manual workflows and the setup-android action
 android/        the app (Gradle project)
 docs/           SPEC.md, SIGNING.md, PROJECT_INSTRUCTIONS.md
 web-preview/    browser prototype of the UI (reference only)

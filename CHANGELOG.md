@@ -48,6 +48,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Documentation refreshed: README (formats, features, install and Play Protect notes, workflows), `android/README.md`,
+  `docs/SIGNING.md` (debug key, versions, developer verification), `AGENTS.md`, `docs/PROJECT_INSTRUCTIONS.md`, store drafts
+  (DOCX/ODT, share, icon, data safety note on the share button).
 - Look and feel: pill buttons with a press and hover response (transform only, 120 ms, off when system animations are off)
   and a focus ring; a 16 dp smooth-corner grouped container with hairline dividers for the recent files; a hairline
   under the viewer header and around the PDF controls; Inter for every text role; design tokens in `core:designsystem`.

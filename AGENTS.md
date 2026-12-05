@@ -16,6 +16,7 @@ Product spec: `docs/SPEC.md`. Decisions: `android/docs/DECISIONS.md`.
 | `android/app` | Compose shell, Hilt wiring, manifest, interim viewer |
 | `web-preview/` | Browser prototype of the same UI. Design reference only. Not built in CI. |
 | `.github/workflows/` | `debug.yml` and `release.yml`. **Both run only when started by hand.** |
+| `.github/actions/setup-android` | Composite action (JDK, SDK, Gradle) shared by both workflows |
 | `docs/` | `SPEC.md`, `SIGNING.md`, `PROJECT_INSTRUCTIONS.md` |
 
 ## Environment
@@ -63,6 +64,8 @@ All changes from the agent arrive as numbered Python scripts, `porto_patch_N.py`
 
 - Read the actual error before changing anything. If a pasted log is cut off, ask for the whole failing step.
 - Never guess a library, SDK or tool version. Check developer.android.com, Maven or the release notes.
+- GitHub Actions are pinned to a verified major tag (`@v6`), never `@main` or `@latest`. Read the action's own releases
+  page, including its license terms, and note the check date in `HANDOFF.md`.
 - Never claim a build, test or lint passed without output. Say "not run" or "UNVERIFIED".
 - When docs and code disagree, record it in `HANDOFF.md`; do not silently pick one.
 

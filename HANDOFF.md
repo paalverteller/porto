@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 21 applied. **Next patch number: 22.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 22 applied. **Next patch number: 23.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -18,8 +18,8 @@ The app is **not signed yet** (no keystore, no secrets). Workflows are manual-on
 | Engines (text, PDF, rich text) | Written, **not wired to the UI**. |
 | App shell | Home screen + interim viewer (`app/.../ui/ViewerViewModel.kt`, `ViewerScreen.kt`). |
 | CI | `debug.yml`, `release.yml`, both manual. **No green run yet.** |
-| Signing | Wired in Gradle and the release workflow. No keystore created yet. |
-| Store listing | Drafts in `android/docs/store/`. |
+| Signing | Wired in Gradle and the release workflow. No release keystore created yet. Optional stable debug key (`make-debug-keystore.sh`). |
+| Store listing | Drafts in `android/docs/store/` (icon `icon-512.png` added in patch 20). |
 
 ## CI findings so far (from the owner's pasted logs)
 
@@ -179,10 +179,14 @@ the release notes in the Android Developer Console once the id and key are final
     Provenance needs a public repository (private ones need GitHub Enterprise Cloud); the step is skipped otherwise.
     `release-version.sh` was run locally against sample versions and tags; `apk-doctor.sh` only against mock tools.
     Suggested first runs: `Android debug`, then `Android release` with `dry_run` on.
+18. **Docs (patch 22):** `docs/SPEC.md` was not changed (design document; it does not list the share button or the new icon).
+    The store listing drafts still name FB2 and EPUB as supported, which is true only after the engines are wired.
+    `android/README.md` no longer claims the application id is `com.example.viewer`; `gradle.properties` says `org.yourname.porto`.
 
 ## Next steps, in order
 
-1. Start `debug.yml`; read the run summary; fix compile errors one by one (patch 10, 11, ...).
+1. Start `debug.yml`; read the run summary (including the APK facts table); fix compile errors one by one.
+   Patches 11 to 22 have never been compiled or run (**UNVERIFIED**); patches 19 and 20 touch Kotlin and resources.
 2. Start `debug.yml` by hand; get lint, detekt and the gates green (unit tests already pass).
 3. Signing per `docs/SIGNING.md`, final application id.
 4. Run **Android release** with `0.9.1-beta`; install the signed APK on a real device.
@@ -222,3 +226,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 19 | Share button in the viewer top bar (`ShareFile.kt`, `PortoIconButton`, `ic_share.xml`, FileProvider path `shared/`) |
 | 20 | App icon: adaptive vector icon (foreground, monochrome, cream background), Play Store icon `android/docs/store/icon-512.png` |
 | 21 | CI: composite setup action, workflows on current action majors, derived version code, release notes script, dry-run release, provenance, stable debug key, `apk-doctor.sh` |
+| 22 | Documentation refresh: README, android/README, SIGNING, AGENTS, PROJECT_INSTRUCTIONS, store drafts |

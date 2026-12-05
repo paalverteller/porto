@@ -30,6 +30,7 @@ other common formats) for a community. Repo files that define the rules: `AGENTS
 - Never hard-code the application id; never commit signing material; inject dispatchers.
 - Verify every library, SDK and tool version against official sources (developer.android.com, Maven). Do not guess.
 - GitHub Actions workflows run only when started manually. Releases come from the manual release workflow.
+- GitHub Actions are pinned to a verified major tag, never `@main` or `@latest`.
 
 ## Style
 
