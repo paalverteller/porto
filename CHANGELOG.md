@@ -72,6 +72,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 - The browser prototype moved to `web-preview/`; the product spec moved to `docs/SPEC.md`.
 
 ### Fixed
+- detekt `MatchingDeclarationName` (debug run #15): `ShareEvent` moved from `ShareFile.kt` to its own file
+  `ShareEvent.kt`. It was the only finding.
 - Viewer: text files (txt, md, html, xml, json, csv, log and similar) can be selected and copied: long press, drag
   the handles, Copy. PDF pages are images and stay unselectable until the PDF engine is wired.
 - Viewer: the title bar fades out while it hides and an opaque strip covers the status bar, so the title no longer

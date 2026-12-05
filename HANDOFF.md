@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 22 applied. **Next patch number: 23.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 23 applied. **Next patch number: 24.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -67,6 +67,13 @@ The app is **not signed yet** (no keystore, no secrets). Workflows are manual-on
    exact text or a screenshot of the failing dialog plus the table from the next debug run, and register
    `<id>` and `<id>.debug` with the debug and release certificate fingerprints (a free limited-distribution account
    needs no ID check and covers up to 20 devices).
+
+10. **Debug run #15 (patch 23).** `:app:assembleDebug` succeeded and `:core:model:test` passed. detekt failed with one
+    finding: `ShareFile.kt:17:18 MatchingDeclarationName` (the only top-level type, `ShareEvent`, did not match the file
+    name). Patch 23 moves it to `ShareEvent.kt`. **UNVERIFIED** until the next run. The pasted summary did not show lint
+    on its own or the gates (`ui-literals`, `cjk-check`, `check-deps`). The APK facts table showed an empty signer and
+    certificate SHA-256 although the APK is signed (scheme v2): the cause is **UNVERIFIED** (the `apksigner` output was not
+    seen). The application id is still the placeholder `org.yourname.porto.debug`.
 
 ## Local iteration loop (not used by the owner)
 
@@ -187,7 +194,8 @@ the release notes in the Android Developer Console once the id and key are final
 
 1. Start `debug.yml`; read the run summary (including the APK facts table); fix compile errors one by one.
    Patches 11 to 22 have never been compiled or run (**UNVERIFIED**); patches 19 and 20 touch Kotlin and resources.
-2. Start `debug.yml` by hand; get lint, detekt and the gates green (unit tests already pass).
+2. After patch 23 start `debug.yml` again: detekt should now be green. Lint and the gates have not been seen
+   on their own yet (unit tests already pass).
 3. Signing per `docs/SIGNING.md`, final application id.
 4. Run **Android release** with `0.9.1-beta`; install the signed APK on a real device.
 5. Register the package and fingerprint with Google.
@@ -227,3 +235,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 20 | App icon: adaptive vector icon (foreground, monochrome, cream background), Play Store icon `android/docs/store/icon-512.png` |
 | 21 | CI: composite setup action, workflows on current action majors, derived version code, release notes script, dry-run release, provenance, stable debug key, `apk-doctor.sh` |
 | 22 | Documentation refresh: README, android/README, SIGNING, AGENTS, PROJECT_INSTRUCTIONS, store drafts |
+| 23 | detekt: `ShareEvent` moved to `ShareEvent.kt` (MatchingDeclarationName, the only finding of run #15) |

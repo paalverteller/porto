@@ -13,12 +13,6 @@ import java.io.File
 import java.io.IOException
 import java.util.Locale
 
-// Result of the share button: a private copy of the file that other apps may read, or a failure.
-sealed interface ShareEvent {
-    data class Ready(val uri: Uri, val mime: String, val name: String) : ShareEvent
-    data object Failed : ShareEvent
-}
-
 private const val SHARE_DIR = "shared"
 private const val MAX_NAME = 120
 private const val MAX_EXT = 10
