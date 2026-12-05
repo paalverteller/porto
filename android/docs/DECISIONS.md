@@ -24,7 +24,9 @@ Fingerprints are full SHA-256 under 4 MB, a quick size-plus-header fingerprint a
 
 ## Identity
 
-`applicationId` is `com.example.viewer`. Signing, a final id, and the Play listing are human steps. See `docs/BUILD_REPORT.md`.
+`applicationId` comes from `porto.applicationId` in `android/gradle.properties` (never hard-coded elsewhere). It is still the
+example `org.yourname.porto`; debug builds add `.debug`. The Kotlin namespace stays `com.example.viewer`. A final id, signing
+and the Play listing are human steps. See `docs/BUILD_REPORT.md` and `../docs/SIGNING.md`.
 
 ## Beta report
 

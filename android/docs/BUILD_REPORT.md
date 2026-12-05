@@ -2,6 +2,8 @@
 
 Checked on 2026-11-27 in the build environment (JDK 21, no Android SDK).
 
+> Snapshot kept as history. The current state is in `HANDOFF.md`; the human steps below were updated on 2026-12-05.
+
 ## Checklist
 
 | Check | Result |
@@ -22,8 +24,8 @@ Checked on 2026-11-27 in the build environment (JDK 21, no Android SDK).
 
 ## Human steps before Play
 
-1. Replace `com.example.viewer` with the final application id.
-2. Create an upload keystore and sign the release. CI uploads an **unsigned** release on purpose.
+1. Set the final application id in `porto.applicationId` (`android/gradle.properties`). It is still the example `org.yourname.porto`.
+2. Create the release keystore (`docs/SIGNING.md`). Without it the release APK is unsigned.
 3. Run `scripts/check-permissions.sh` on that APK. `INTERNET` is not allowlisted.
 4. Confirm 16 KB alignment with `zipalign -c -P 16 -v 4`.
 5. Fill the Play data-safety form from `docs/store/data-safety.md`.

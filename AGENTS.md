@@ -27,7 +27,7 @@ Product spec: `docs/SPEC.md`. Decisions: `android/docs/DECISIONS.md`.
   run Gradle, or run Actions. Verification comes from the owner running things and pasting logs.
 - The agent cannot push to the repo. The owner runs the delivered scripts.
 
-## Commands (from `android/`)
+## Commands (reference, from `android/`)
 
 ```bash
 bash scripts/setup-android-sdk.sh   # once per Codespace: SDK platform 37.1, build-tools 36.0.0
@@ -39,7 +39,8 @@ bash scripts/cjk-check.sh           # no CJK characters
 bash scripts/check-deps.sh          # dependency denylist (prints offenders and who pulls them in)
 ```
 
-Iterate locally in the Codespace first; it is much faster than a CI round trip.
+The owner builds only through `debug.yml`, so these commands are for reference. Ask for the run summary or the
+failing step, not for local Gradle output.
 
 ## Patch workflow (how changes are delivered)
 
@@ -57,6 +58,9 @@ All changes from the agent arrive as numbered Python scripts, `porto_patch_N.py`
    - New shell scripts are marked executable with `git update-index --chmod=+x`.
    - Support `--dry-run`. Exit non-zero on failure. Print one line per action.
    - One concern per patch. Large work is split into small sequential patches (the owner prefers small parts).
+   - Commit only the files the patch changed (`git commit -- <paths>`), never `git add -A`.
+   - A patch that needs an earlier one checks for it and stops with a clear message.
+   - With `--no-push` or `--keep` the script stays; otherwise it deletes itself and older patch scripts after the push.
    - Do not commit the scripts: `.gitignore` excludes `porto_patch_*.py`. History lives in git and `CHANGELOG.md`.
 5. **After each patch** the agent updates `CHANGELOG.md`, and `HANDOFF.md` when the state changed.
 
@@ -91,6 +95,8 @@ All changes from the agent arrive as numbered Python scripts, `porto_patch_N.py`
    If one is ever committed, treat the key as compromised.
 8. **LF line endings** (`.gitattributes`). `gradlew` and `scripts/*.sh` stay executable.
 9. **compileSdk is 37.1** (Compose 1.13 requires it). Set through `porto.compileSdk` and `porto.compileSdkMinor`.
+10. **File names follow the type.** A Kotlin file whose only top-level class, interface or object is `X` is named `X.kt`
+    (detekt `MatchingDeclarationName`, seen in debug run #15). Put a type that sits next to helper functions in its own file.
 
 ## Definition of done
 

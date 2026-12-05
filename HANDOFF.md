@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 23 applied. **Next patch number: 24.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 24 applied. **Next patch number: 25.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -189,6 +189,9 @@ the release notes in the Android Developer Console once the id and key are final
 18. **Docs (patch 22):** `docs/SPEC.md` was not changed (design document; it does not list the share button or the new icon).
     The store listing drafts still name FB2 and EPUB as supported, which is true only after the engines are wired.
     `android/README.md` no longer claims the application id is `com.example.viewer`; `gradle.properties` says `org.yourname.porto`.
+19. **Docs (patch 24):** still open, not changed on purpose: `docs/SPEC.md` (no share button, no new icon), the store
+    listing drafts (FB2 and EPUB listed as supported), the last paragraph of `android/docs/BUILD_REPORT.md` (describes the
+    browser preview as the full reader), and `android/scripts/apk-doctor.sh` (empty signer fields, finding 10).
 
 ## Next steps, in order
 
@@ -236,3 +239,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 21 | CI: composite setup action, workflows on current action majors, derived version code, release notes script, dry-run release, provenance, stable debug key, `apk-doctor.sh` |
 | 22 | Documentation refresh: README, android/README, SIGNING, AGENTS, PROJECT_INSTRUCTIONS, store drafts |
 | 23 | detekt: `ShareEvent` moved to `ShareEvent.kt` (MatchingDeclarationName, the only finding of run #15) |
+| 24 | Docs: AGENTS (no local-first advice, file-name rule, runner rules), DECISIONS and BUILD_REPORT (application id), known gap 19 |

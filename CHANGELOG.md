@@ -70,6 +70,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 - The placeholder application id check also catches `*.yourname.*` (before, only `com.example.*`).
 - The home screen scrolls and keeps a readable width on wide screens; the window follows the system dark theme.
 - The browser prototype moved to `web-preview/`; the product spec moved to `docs/SPEC.md`.
+- Docs: `AGENTS.md` no longer says to iterate locally (the owner builds only in Actions) and gains the file-name rule and
+  the patch runner rules; `DECISIONS.md` and `BUILD_REPORT.md` no longer name `com.example.viewer` as the application id.
 
 ### Fixed
 - detekt `MatchingDeclarationName` (debug run #15): `ShareEvent` moved from `ShareFile.kt` to its own file
