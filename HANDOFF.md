@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 19 applied. **Next patch number: 20.**
+State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 20 applied. **Next patch number: 21.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -152,6 +152,11 @@ the release notes in the Android Developer Console once the id and key are final
     clears the cache; a half-hidden top bar still receives taps (same as the Back button); very large files are copied
     whole. **UNVERIFIED: not compiled, not tested on a device** (check a PDF, a DOCX and a Markdown file in Gmail,
     Telegram and "Save to Files").
+16. **App icon (patch 20):** redrawn as vectors from the owner's reference picture (not a pixel copy): `ic_launcher_foreground.xml`
+    (gradients via `aapt:attr`), `ic_launcher_monochrome.xml`, background color `ic_launcher_background` = #FFF3E0.
+    Artwork is scaled to 95 percent inside the 108 dp canvas to stay in the 66 dp safe circle. The 512 px Play icon was
+    rendered from the same shapes, so it may differ slightly from the vectors. **UNVERIFIED on launchers:** check a
+    round mask, a squircle mask and a themed (monochrome) icon on a real phone.
 
 ## Next steps, in order
 
@@ -193,3 +198,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 17 | Viewer: title bar fades while hiding, opaque status bar strip, selectable text in the text viewer |
 | 18 | UI: design tokens, smooth card corners, tactile pill buttons, Inter for all text roles, outlineVariant |
 | 19 | Share button in the viewer top bar (`ShareFile.kt`, `PortoIconButton`, `ic_share.xml`, FileProvider path `shared/`) |
+| 20 | App icon: adaptive vector icon (foreground, monochrome, cream background), Play Store icon `android/docs/store/icon-512.png` |

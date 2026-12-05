@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- New app icon: an orange folder with a document, drawn as vectors for Android's adaptive icon (foreground,
+  cream background color, and a monochrome layer for themed icons on Android 13+). The artwork stays inside the
+  66 dp safe zone. `android/docs/store/icon-512.png` is the 512 x 512 icon for the Google Play listing.
 - Share button on the right of the viewer's top bar (hides and fades with the bar). It opens Android's own share
   sheet with a copy of the opened file under its real name; Porto is left out of the list. The copy lives in the
   app cache (`cache/shared/`, one file, replaced on the next share). No new permission.
