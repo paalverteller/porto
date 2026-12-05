@@ -1,0 +1,38 @@
+# porto-patch: 21
+name: Set up Android build
+description: JDK 21, the runner's Android SDK with the packages Porto needs, and Gradle with caching.
+
+inputs:
+  cache-read-only:
+    description: "true = restore the Gradle cache but never save it (use for releases and for branches other than main)"
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v5
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - name: Android SDK
+      shell: bash
+      run: |
+        SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+        SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
+        echo "Using $SDKM"
+        printf 'y\n%.0s' {1..50} | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
+        "$SDKM" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E 'platforms;android-3[67]|build-tools;3[67]' || true
+        "$SDKM" --sdk_root="$SDK_ROOT" --install "build-tools;36.0.0"
+        "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37.1" \
+          || echo "::warning::Could not install platforms;android-37.1 by name; the Android Gradle plugin will try to download it."
+        echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+        dirname "$SDKM" >> "$GITHUB_PATH"
+
+    # Also checks the checksum of gradle-wrapper.jar. "basic" is the MIT-licensed cache provider (a thin wrapper over
+    # actions/cache); the default "enhanced" provider is proprietary (gradle-actions-caching, Gradle Terms of Use).
+    - uses: gradle/actions/setup-gradle@v6
+      with:
+        cache-provider: basic
+        cache-read-only: ${{ inputs.cache-read-only }}

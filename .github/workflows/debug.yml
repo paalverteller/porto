@@ -1,6 +1,10 @@
+# porto-patch: 21
 name: Android debug
 
 # Manual only: Actions tab > "Android debug" > Run workflow.
+# Builds the debug APK (and, by default, runs unit tests, lint, detekt and the gates).
+# Optional secret PORTO_DEBUG_KEYSTORE_B64 (android/scripts/make-debug-keystore.sh) gives every debug APK the same
+# signing key, so a new build installs over the old one and the fingerprint never changes.
 
 on:
   workflow_dispatch:
@@ -17,52 +21,72 @@ concurrency:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+    working-directory: android
+
+env:
+  # Faster, quieter logs; the daemon is useless on a throw-away runner.
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
 jobs:
   apk:
     name: Debug APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
         with:
-          distribution: temurin
-          java-version: "21"
-      - name: Android SDK
+          persist-credentials: false
+      - uses: ./.github/actions/setup-android
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Debug signing key
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.PORTO_DEBUG_KEYSTORE_B64 }}
         run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
-          echo "Using $SDKM"
-          printf 'y\n%.0s' {1..50} | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-          "$SDKM" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E 'platforms;android-3[67]|build-tools;3[67]' || true
-          "$SDKM" --sdk_root="$SDK_ROOT" --install "build-tools;36.0.0"
-          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37.1" \
-            || echo "::warning::Could not install platforms;android-37.1 by name; the Android Gradle plugin will try to download it."
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          dirname "$SDKM" >> "$GITHUB_PATH"
-      - uses: gradle/actions/setup-gradle@v4
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            mkdir -p "$HOME/.android"
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            echo "Signing with the stable debug key from PORTO_DEBUG_KEYSTORE_B64."
+          else
+            echo "::warning::PORTO_DEBUG_KEYSTORE_B64 is not set. This APK is signed with a throw-away key that changes on every run: it cannot update the previous install and Google cannot recognise it. Run android/scripts/make-debug-keystore.sh once."
+          fi
+
+      - name: Application id
+        run: |
+          rc=0; ID="$(bash scripts/release-version.sh app-id)" || rc=$?
+          echo "Application id: $ID (debug builds add .debug)"
+          if [ "$rc" = 3 ]; then
+            echo "::warning::Application id '$ID' is a placeholder. Set porto.applicationId in android/gradle.properties and register it with Google; unregistered ids can be blocked on devices where developer verification is on."
+          fi
+
       - name: Build debug APK
         run: |
           set -o pipefail
           chmod +x gradlew
           ./gradlew :app:assembleDebug --continue -Pporto.versionCode=${{ github.run_number }} --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+
       - name: Build failure summary
         if: ${{ failure() }}
         run: bash scripts/ci-summary.sh "$RUNNER_TEMP/build.log" "Debug build failure"
       - name: Upload build log
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: porto-build-log-${{ github.run_number }}
           path: ${{ runner.temp }}/build.log
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: APK facts
+        run: bash scripts/apk-doctor.sh "$(ls app/build/outputs/apk/debug/*.apk | head -n1)"
+
       - name: Short commit id
         run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: porto-debug-${{ github.run_number }}-${{ env.SHORT_SHA }}
           path: android/app/build/outputs/apk/debug/*.apk
@@ -72,30 +96,16 @@ jobs:
   checks:
     name: Tests, lint, gates
     if: ${{ inputs.run_checks }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: android
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
         with:
-          distribution: temurin
-          java-version: "21"
-      - name: Android SDK
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
-          echo "Using $SDKM"
-          printf 'y\n%.0s' {1..50} | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-          "$SDKM" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E 'platforms;android-3[67]|build-tools;3[67]' || true
-          "$SDKM" --sdk_root="$SDK_ROOT" --install "build-tools;36.0.0"
-          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37.1" \
-            || echo "::warning::Could not install platforms;android-37.1 by name; the Android Gradle plugin will try to download it."
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          dirname "$SDKM" >> "$GITHUB_PATH"
-      - uses: gradle/actions/setup-gradle@v4
+          persist-credentials: false
+      - uses: ./.github/actions/setup-android
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
       - name: Unit tests
         run: |
           chmod +x gradlew
@@ -116,7 +126,7 @@ jobs:
           bash scripts/check-deps.sh
       - name: Upload reports
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: porto-reports-${{ github.run_number }}
           path: |

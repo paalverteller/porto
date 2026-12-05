@@ -6,6 +6,16 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- `android/scripts/apk-doctor.sh`: a table in every debug and release run summary with the facts Android and Google
+  check (application id, version, minSdk/targetSdk, debuggable, signature schemes, signer and its SHA-256, 16 KB
+  alignment, permissions), and warnings for a placeholder application id.
+- `android/scripts/make-debug-keystore.sh` and the optional secret `PORTO_DEBUG_KEYSTORE_B64`: debug APKs get one
+  stable signing key, so a new debug build installs over the old one. Not the release key.
+- `android/scripts/release-version.sh` (version check, version code, placeholder check) and
+  `android/scripts/release-notes.sh` (CHANGELOG section plus commits grouped by type, with a compare link).
+- Release workflow: `dry_run` input (builds and checks, publishes nothing), only from the default branch, build
+  provenance attestation for public repositories (`gh attestation verify`), notes from CHANGELOG and commits.
+- `.github/actions/setup-android`: one composite action for JDK, SDK and Gradle, used by both workflows.
 - New app icon: an orange folder with a document, drawn as vectors for Android's adaptive icon (foreground,
   cream background color, and a monochrome layer for themed icons on Android 13+). The artwork stays inside the
   66 dp safe zone. `android/docs/store/icon-512.png` is the 512 x 512 icon for the Google Play listing.
@@ -48,7 +58,13 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 - Both workflows (`debug.yml`, `release.yml`) run only when started manually.
 - `compileSdk` is 37.1 (new property `porto.compileSdkMinor`), required by Compose 1.13 / BOM 2026.11.01.
 - The Android SDK comes from the runner and `sdkmanager`; the `setup-android` action is no longer used.
-- Version code comes from the workflow run number; version name comes from the release input.
+- Release version code is derived from the version: MAJOR*1000000 + MINOR*10000 + PATCH*100 + stage (stable 99,
+  alpha.N = N, beta.N = 30+N, rc.N = 60+N). The same version always gives the same code; the workflow refuses a
+  version whose code is not higher than every earlier `v*` tag. Accepted versions: `1.2.3`, `1.2.3-alpha|beta|rc[.N]`.
+- Workflows: runner pinned to `ubuntu-24.04`; actions `checkout@v6`, `setup-java@v5`, `setup-gradle@v6` (open-source
+  `basic` cache provider), `upload-artifact@v6`; `persist-credentials: false`; `bash` with `pipefail` as the default
+  shell; the Gradle cache is read-only for releases and for branches other than `main`; release artifacts are kept 30 days.
+- The placeholder application id check also catches `*.yourname.*` (before, only `com.example.*`).
 - The home screen scrolls and keeps a readable width on wide screens; the window follows the system dark theme.
 - The browser prototype moved to `web-preview/`; the product spec moved to `docs/SPEC.md`.
 

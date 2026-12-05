@@ -1,84 +1,92 @@
+# porto-patch: 21
 name: Android release
 
 # Manual only: Actions tab > "Android release" > Run workflow > enter the version.
-# Creates the tag v<version> and a GitHub Release with the signed APK and its SHA-256.
-# Needs the repository secrets PORTO_KEYSTORE_B64, PORTO_KEYSTORE_PASSWORD,
-# PORTO_KEY_ALIAS, PORTO_KEY_PASSWORD (see docs/SIGNING.md).
+# Creates the tag v<version> and a GitHub Release with the signed APK, its SHA-256 and release notes.
+# Needs the repository secrets PORTO_KEYSTORE_B64, PORTO_KEYSTORE_PASSWORD, PORTO_KEY_ALIAS, PORTO_KEY_PASSWORD
+# (see docs/SIGNING.md). Run it from the default branch.
+#
+# Version: 1.2.3, or 1.2.3-alpha|beta|rc[.N]. The version code is derived from it (android/scripts/release-version.sh),
+# so the same version always has the same code and a new release always has a higher one.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version without the leading v, for example 0.9.1-beta or 1.0.0"
+        description: "Version without the leading v: 0.9.1-beta, 1.0.0-rc.1, 1.0.0"
         required: true
         type: string
       notes:
-        description: "Release notes (optional; commit-based notes are added automatically)"
+        description: "Extra text at the top of the release notes (optional)"
         required: false
         type: string
+      dry_run:
+        description: "Build and check everything, but do not tag or publish (the APK stays in the run artifacts)"
+        type: boolean
+        default: false
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+    working-directory: android
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false"
 
 jobs:
   release:
     name: Signed release APK
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
-    defaults:
-      run:
-        working-directory: android
+    permissions:
+      contents: write        # create the tag and the release
+      id-token: write        # build provenance attestation (public repositories)
+      attestations: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-      - name: Android SDK
+      - name: Only from the default branch
+        working-directory: .
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKM="$(ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
-          echo "Using $SDKM"
-          printf 'y\n%.0s' {1..50} | "$SDKM" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
-          "$SDKM" --sdk_root="$SDK_ROOT" --list 2>/dev/null | grep -E 'platforms;android-3[67]|build-tools;3[67]' || true
-          "$SDKM" --sdk_root="$SDK_ROOT" --install "build-tools;36.0.0"
-          "$SDKM" --sdk_root="$SDK_ROOT" --install "platforms;android-37.1" \
-            || echo "::warning::Could not install platforms;android-37.1 by name; the Android Gradle plugin will try to download it."
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          dirname "$SDKM" >> "$GITHUB_PATH"
-      - uses: gradle/actions/setup-gradle@v4
+          if [ "$REF_NAME" != "$DEFAULT_BRANCH" ]; then
+            echo "::error::Run this workflow from '$DEFAULT_BRANCH' (it was started on '$REF_NAME'). A release must come from the default branch."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0          # tags and history, for the version checks and the release notes
+          persist-credentials: false
+      - uses: ./.github/actions/setup-android
+        with:
+          cache-read-only: true   # a release never writes the shared Gradle cache
 
       - name: Resolve version
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           NAME="${INPUT_VERSION#v}"
-          if ! [[ "$NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-            echo "::error::'$INPUT_VERSION' is not a valid version (expected 1.2.3 or 1.2.3-beta)"
-            exit 1
+          CODE="$(bash scripts/release-version.sh check "$NAME")" || { echo "::error::$(bash scripts/release-version.sh check "$NAME" 2>&1 | tail -n1)"; exit 1; }
+          rc=0; APP_ID="$(bash scripts/release-version.sh app-id)" || rc=$?
+          if [ "$rc" = 3 ]; then
+            if [[ "$NAME" == *-* ]]; then
+              echo "::warning::Application id '$APP_ID' is a placeholder. Set porto.applicationId in android/gradle.properties and register it with Google before 1.0."
+            else
+              echo "::error::Application id '$APP_ID' is a placeholder; a stable release needs the final id."
+              exit 1
+            fi
           fi
-          if git ls-remote --exit-code --tags origin "refs/tags/v$NAME" > /dev/null 2>&1; then
-            echo "::error::Tag v$NAME already exists. Choose a new version."
-            exit 1
-          fi
-          APP_ID="$(grep '^porto.applicationId=' gradle.properties | cut -d= -f2)"
-          case "$APP_ID" in
-            com.example.*)
-              if [[ "$NAME" == *-* ]]; then
-                echo "::warning::Application id '$APP_ID' is a placeholder. Change porto.applicationId before registering the app with Google."
-              else
-                echo "::error::Application id '$APP_ID' is a placeholder; a stable release needs the final id."
-                exit 1
-              fi
-              ;;
-          esac
-          echo "NAME=$NAME" >> "$GITHUB_ENV"
-          echo "APP_ID=$APP_ID" >> "$GITHUB_ENV"
-          echo "Releasing $NAME (version code ${{ github.run_number }}, application id $APP_ID)"
+          PREV="$(git describe --tags --abbrev=0 --match 'v[0-9]*' HEAD 2>/dev/null || true)"
+          { echo "NAME=$NAME"; echo "CODE=$CODE"; echo "APP_ID=$APP_ID"; echo "PREV_TAG=$PREV"; } >> "$GITHUB_ENV"
+          echo "Releasing $NAME (version code $CODE, application id $APP_ID, previous tag ${PREV:-none})"
 
       - name: Restore keystore
         env:
@@ -100,7 +108,7 @@ jobs:
           chmod +x gradlew
           ./gradlew :core:model:test assembleRelease \
             -Pporto.versionName="$NAME" \
-            -Pporto.versionCode=${{ github.run_number }} \
+            -Pporto.versionCode="$CODE" \
             --stacktrace
 
       - name: Gates
@@ -111,6 +119,7 @@ jobs:
           bash scripts/check-deps.sh
           "$BT/zipalign" -c -P 16 -v 4 "$APK"
           "$BT/apksigner" verify --verbose --print-certs "$APK"
+          bash scripts/apk-doctor.sh "$APK"
 
       - name: Name and checksum
         run: |
@@ -121,6 +130,7 @@ jobs:
       - name: Release notes
         env:
           USER_NOTES: ${{ inputs.notes }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
           APK="dist/porto-$NAME.apk"
@@ -131,30 +141,46 @@ jobs:
             if [ -n "$USER_NOTES" ]; then printf '%s\n\n' "$USER_NOTES"; fi
             echo "| | |"
             echo "|---|---|"
-            echo "| Version | $NAME (version code ${{ github.run_number }}) |"
+            echo "| Version | $NAME (version code $CODE) |"
             echo "| Package | \`$PKG\` |"
             echo "| APK SHA-256 | \`$APK_SHA\` |"
             echo "| Signing certificate SHA-256 | \`$CERT_SHA\` |"
             echo "| Commit | \`${GITHUB_SHA::7}\` |"
             echo
             echo "Install: download the APK, compare its SHA-256 with the value above, open it on the phone."
+            echo "Provenance (public repositories): \`gh attestation verify porto-$NAME.apk -R $GITHUB_REPOSITORY\`"
+            echo
+            bash scripts/release-notes.sh "$NAME" "$PREV_TAG"
           } > "$RUNNER_TEMP/release-notes.md"
           cat "$RUNNER_TEMP/release-notes.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
-          name: porto-release-${{ github.run_number }}
+          name: porto-release-${{ env.NAME }}
           path: android/dist/*
           if-no-files-found: error
+          retention-days: 30
+
+      - name: Attest build provenance
+        if: ${{ !inputs.dry_run && github.event.repository.private == false }}
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: android/dist/porto-${{ env.NAME }}.apk
 
       - name: Publish GitHub Release
+        if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          FLAGS=(--target "$GITHUB_SHA" --title "Porto $NAME" --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes)
+          FLAGS=(--target "$GITHUB_SHA" --title "Porto $NAME" --notes-file "$RUNNER_TEMP/release-notes.md")
           case "$NAME" in *-*) FLAGS+=(--prerelease) ;; esac
           gh release create "v$NAME" dist/* "${FLAGS[@]}"
+
+      - name: Dry run note
+        if: ${{ inputs.dry_run }}
+        run: |
+          echo "Dry run: nothing was tagged or published. The APK and the notes are in the run artifacts and the summary." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove keystore
         if: ${{ always() }}

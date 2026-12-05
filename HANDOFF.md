@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 20 applied. **Next patch number: 21.**
+State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 21 applied. **Next patch number: 22.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -53,6 +53,21 @@ The app is **not signed yet** (no keystore, no secrets). Workflows are manual-on
    LoopWithTooManyJumpStatements, CyclomaticComplexMethod in pre-compile generated code). Patch 11 excludes those
    files per rule instead of refactoring blind. **UNVERIFIED** until the next run.
 
+9. **Debug APK rejected by the Google security check (reported 2026-12-05, patch 21).** The exact dialog text was not
+   available, so the cause is **UNVERIFIED**. What the repository shows: (a) `porto.applicationId` is still the example
+   `org.yourname.porto`, so the debug package is `org.yourname.porto.debug`: not registered with Google; (b) the debug
+   workflow signed with the key the Android Gradle plugin creates on the fresh runner, so every run had a different
+   signer (no update over the old install, nothing to register); (c) the release workflow only flagged `com.example.*`,
+   so the `org.yourname.*` placeholder passed unnoticed. Google's developer verification (enforced since 2026-09-30 in
+   Brazil, Indonesia, Singapore and Thailand, global in 2027) blocks installs of unregistered packages on certified
+   devices there; `adb install` and a one-time advanced flow are exempt (developer.android.com/developer-verification,
+   read 2026-12-05). Patch 21: stable debug key (`make-debug-keystore.sh`, secret `PORTO_DEBUG_KEYSTORE_B64`),
+   `apk-doctor.sh` table in every debug and release run summary (application id, targetSdk, debuggable, signer, 16 KB
+   alignment, permissions), placeholder warnings. **Still to do by the owner:** pick the final application id, send the
+   exact text or a screenshot of the failing dialog plus the table from the next debug run, and register
+   `<id>` and `<id>.debug` with the debug and release certificate fingerprints (a free limited-distribution account
+   needs no ID check and covers up to 20 devices).
+
 ## Local iteration loop (not used by the owner)
 
 The owner builds only through GitHub Actions (`debug.yml`). Ask for the run summary or the failing step, not
@@ -82,7 +97,7 @@ in `~/android-sdk`, outside the repo, and is never committed.
 GitHub > Actions > **Android release** > Run workflow > version, for example `0.9.1-beta`.
 Or: `gh workflow run release.yml -f version=0.9.1-beta`.
 It creates tag `v0.9.1-beta` and a Release with `porto-0.9.1-beta.apk`, its `.sha256`, and a table with the package
-name, APK SHA-256 and signing certificate SHA-256. Version name = input, version code = run number (only goes up),
+name, APK SHA-256 and signing certificate SHA-256. Version name = input, version code derived from it (`android/scripts/release-version.sh`, always higher than every earlier tag),
 versions containing `-` are marked pre-release. The workflow refuses an existing tag, an invalid version, and
 (for stable versions) the placeholder application id.
 
@@ -157,6 +172,13 @@ the release notes in the Android Developer Console once the id and key are final
     Artwork is scaled to 95 percent inside the 108 dp canvas to stay in the 66 dp safe circle. The 512 px Play icon was
     rendered from the same shapes, so it may differ slightly from the vectors. **UNVERIFIED on launchers:** check a
     round mask, a squircle mask and a themed (monochrome) icon on a real phone.
+17. **CI (patch 21), all UNVERIFIED until run:** action majors checked on 2026-12-05: `actions/checkout` v6 (v7 exists, not adopted:
+    release notes not read), `actions/setup-java` v5 (v6 is still in development on its `main`), `gradle/actions/setup-gradle` v6 with
+    `cache-provider: basic` (v6 default caching is proprietary), `actions/upload-artifact` v6 (v7 exists, not adopted),
+    `actions/attest-build-provenance` v4. Dependabot is not configured on purpose (its runs would break "manual only").
+    Provenance needs a public repository (private ones need GitHub Enterprise Cloud); the step is skipped otherwise.
+    `release-version.sh` was run locally against sample versions and tags; `apk-doctor.sh` only against mock tools.
+    Suggested first runs: `Android debug`, then `Android release` with `dry_run` on.
 
 ## Next steps, in order
 
@@ -199,3 +221,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 18 | UI: design tokens, smooth card corners, tactile pill buttons, Inter for all text roles, outlineVariant |
 | 19 | Share button in the viewer top bar (`ShareFile.kt`, `PortoIconButton`, `ic_share.xml`, FileProvider path `shared/`) |
 | 20 | App icon: adaptive vector icon (foreground, monochrome, cream background), Play Store icon `android/docs/store/icon-512.png` |
+| 21 | CI: composite setup action, workflows on current action majors, derived version code, release notes script, dry-run release, provenance, stable debug key, `apk-doctor.sh` |
