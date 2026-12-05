@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 18 applied. **Next patch number: 19.**
+State as of 2026-12-03. Version `0.9.0-beta`. Patches 1 to 19 applied. **Next patch number: 20.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -146,6 +146,12 @@ the release notes in the Android Developer Console once the id and key are final
     cubic approximation, not a true superellipse. The history list is one grouped container with hairline dividers.
     No Material 3 Expressive API is used (they are `@ExperimentalMaterial3ExpressiveApi`). **UNVERIFIED: not compiled,
     not seen on a device.**
+15. **Share (patch 19):** `ShareFile.kt` copies the opened file to `cache/shared/<name>` and shares it through the existing
+    FileProvider (`${applicationId}.reports`) with `ACTION_SEND` + `createChooser`; Porto is excluded from the list.
+    `ViewerState` now carries the source `Uri`. Gaps: the copy stays in the cache until the next share or until Android
+    clears the cache; a half-hidden top bar still receives taps (same as the Back button); very large files are copied
+    whole. **UNVERIFIED: not compiled, not tested on a device** (check a PDF, a DOCX and a Markdown file in Gmail,
+    Telegram and "Save to Files").
 
 ## Next steps, in order
 
@@ -186,3 +192,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 16 | "Set as default" guided dialog; DOCX/ODT added to the VIEW and SEND filters; `<queries>` for default lookup |
 | 17 | Viewer: title bar fades while hiding, opaque status bar strip, selectable text in the text viewer |
 | 18 | UI: design tokens, smooth card corners, tactile pill buttons, Inter for all text roles, outlineVariant |
+| 19 | Share button in the viewer top bar (`ShareFile.kt`, `PortoIconButton`, `ic_share.xml`, FileProvider path `shared/`) |

@@ -3,6 +3,7 @@ package com.example.viewer
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,20 +22,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.viewer.core.designsystem.PortoTheme
 import com.example.viewer.ui.DefaultAppDialog
 import com.example.viewer.ui.PortoHome
+import com.example.viewer.ui.ShareEvent
 import com.example.viewer.ui.ViewerScreen
 import com.example.viewer.ui.ViewerState
 import com.example.viewer.ui.ViewerViewModel
+import com.example.viewer.ui.startShare
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -74,6 +79,16 @@ class MainActivity : ComponentActivity() {
 private fun PortoRoot(viewModel: ViewerViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.shareEvents.collect { event ->
+            val started = when (event) {
+                is ShareEvent.Ready -> startShare(context, event)
+                ShareEvent.Failed -> false
+            }
+            if (!started) Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
     var showDefault by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.open(uri)
@@ -91,7 +106,7 @@ private fun PortoRoot(viewModel: ViewerViewModel) {
                         onDefault = { showDefault = true },
                     )
                 } else {
-                    ViewerScreen(state = state, onBack = viewModel::close)
+                    ViewerScreen(state = state, onBack = viewModel::close, onShare = viewModel::share)
                 }
             }
             StatusBarScrim(Modifier.align(Alignment.TopStart))

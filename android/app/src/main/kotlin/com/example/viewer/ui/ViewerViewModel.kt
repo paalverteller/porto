@@ -10,9 +10,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -26,15 +29,16 @@ sealed interface ViewerState {
     data object Loading : ViewerState
     data object Failed : ViewerState
     data class Text(
+        val uri: Uri,
         val name: String,
         val lines: List<String>,
         val monospace: Boolean,
         val truncated: Boolean,
     ) : ViewerState
     data class External(val uri: Uri, val name: String, val mime: String?) : ViewerState
-    data class Pdf(val name: String, val pages: PdfPages) : ViewerState
-    data class PdfProtected(val name: String) : ViewerState
-    data class Doc(val name: String, val doc: OfficeDocument) : ViewerState
+    data class Pdf(val uri: Uri, val name: String, val pages: PdfPages) : ViewerState
+    data class PdfProtected(val uri: Uri, val name: String) : ViewerState
+    data class Doc(val uri: Uri, val name: String, val doc: OfficeDocument) : ViewerState
 }
 
 // INTERIM viewer: shows text-like files as plain source (first 2 MB). Replace with the
@@ -49,6 +53,8 @@ class ViewerViewModel @Inject constructor(
     val state: StateFlow<ViewerState> = mutable.asStateFlow()
     val history: StateFlow<List<HistoryEntry>> = historyStore.entries
     private var job: Job? = null
+    private val shareChannel = Channel<ShareEvent>(Channel.BUFFERED)
+    val shareEvents: Flow<ShareEvent> = shareChannel.receiveAsFlow()
 
     fun open(uri: Uri) {
         job?.cancel()
@@ -67,6 +73,11 @@ class ViewerViewModel @Inject constructor(
 
     fun clearHistory() {
         viewModelScope.launch { withContext(io) { historyStore.clear() } }
+    }
+
+    // Share button: copy the file on the IO dispatcher, then let the screen open the share sheet.
+    fun share(source: Uri, name: String) {
+        viewModelScope.launch { shareChannel.send(withContext(io) { prepareShare(context, source, name) }) }
     }
 
     // Runs on the IO dispatcher. A file that cannot be opened any more (permission gone, file deleted) leaves the list.
@@ -101,7 +112,7 @@ class ViewerViewModel @Inject constructor(
             val lines = text.lineSequence()
                 .flatMap { line -> if (line.isEmpty()) sequenceOf("") else line.chunked(MAX_LINE).asSequence() }
                 .toList()
-            ViewerState.Text(name, lines, ext in MONO_EXT, read > MAX_BYTES)
+            ViewerState.Text(uri, name, lines, ext in MONO_EXT, read > MAX_BYTES)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -117,7 +128,7 @@ class ViewerViewModel @Inject constructor(
         val file = File(File(context.cacheDir, "office"), "document.zip")
         val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
         return try {
-            if (copyLimited(input, file, MAX_OFFICE_FILE_BYTES)) ViewerState.Doc(name, OfficeReader.read(file)) else ViewerState.Failed
+            if (copyLimited(input, file, MAX_OFFICE_FILE_BYTES)) ViewerState.Doc(uri, name, OfficeReader.read(file)) else ViewerState.Failed
         } catch (e: IOException) {
             ViewerState.Failed
         } finally {
@@ -136,10 +147,10 @@ class ViewerViewModel @Inject constructor(
         val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
         input.use { source -> file.outputStream().use { target -> source.copyTo(target) } }
         return try {
-            ViewerState.Pdf(name, PdfPages.open(file, io))
+            ViewerState.Pdf(uri, name, PdfPages.open(file, io))
         } catch (e: SecurityException) {
             file.delete()
-            ViewerState.PdfProtected(name)
+            ViewerState.PdfProtected(uri, name)
         } catch (e: IOException) {
             file.delete()
             ViewerState.Failed

@@ -61,4 +61,6 @@
     <string name="default_recheck">Check again</string>
     <string name="default_back">Back</string>
     <string name="default_close">Close</string>
+    <string name="viewer_share">Share</string>
+    <string name="share_failed">Could not share the file</string>
 </resources>

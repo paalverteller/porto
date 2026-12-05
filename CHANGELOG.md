@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Share button on the right of the viewer's top bar (hides and fades with the bar). It opens Android's own share
+  sheet with a copy of the opened file under its real name; Porto is left out of the list. The copy lives in the
+  app cache (`cache/shared/`, one file, replaced on the next share). No new permission.
 - "Set as default" button (home screen, above "Open file"): a guided path through Android's own "open with / Always"
   window for PDF, DOCX, ODT, TXT and Markdown, with a shortcut to the settings of the app that currently holds the default.
 - Home screen shows the last 10 opened files (name and time); one tap opens a file again, "Clear" empties the list.

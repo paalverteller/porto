@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
@@ -169,6 +170,22 @@ fun PortoTextButton(
         modifier = modifier.tactile(feedback),
         enabled = enabled,
         shape = PortoShapes.pill,
+        interactionSource = feedback.source,
+        content = content,
+    )
+}
+
+// Round icon button with the same press, hover and focus feedback as the pill buttons.
+@Composable
+fun PortoIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val feedback = rememberFeedback()
+    IconButton(
+        onClick = onClick,
+        modifier = modifier.tactile(feedback),
         interactionSource = feedback.source,
         content = content,
     )

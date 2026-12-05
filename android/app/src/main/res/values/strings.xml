@@ -61,4 +61,6 @@
     <string name="default_recheck">Проверить снова</string>
     <string name="default_back">Назад</string>
     <string name="default_close">Закрыть</string>
+    <string name="viewer_share">Поделиться</string>
+    <string name="share_failed">Не удалось поделиться файлом</string>
 </resources>

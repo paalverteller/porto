@@ -16,6 +16,7 @@ import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableFloatStateOf
@@ -57,9 +58,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.painterResource
+import com.example.viewer.core.designsystem.PortoIconButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -79,12 +83,19 @@ import com.example.viewer.core.designsystem.PortoShapes
 import com.example.viewer.core.designsystem.PortoTextButton
 
 @Composable
-fun ViewerScreen(state: ViewerState, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ViewerScreen(
+    state: ViewerState,
+    onBack: () -> Unit,
+    onShare: (Uri, String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val headerPx = with(LocalDensity.current) { HEADER_HEIGHT.toPx() }
     val collapse = remember(headerPx) { HeaderCollapse(headerPx) }
     LaunchedEffect(state) { collapse.reset() }
     Column(modifier.fillMaxSize().nestedScroll(collapse)) {
-        CollapsingHeader(collapse, headerPx) { ViewerHeader(title = titleOf(state), onBack = onBack) }
+        CollapsingHeader(collapse, headerPx) {
+            ViewerHeader(title = titleOf(state), onBack = onBack, onShare = shareAction(state, onShare))
+        }
         when (state) {
             is ViewerState.Text -> TextBody(state)
             is ViewerState.External -> ExternalBody(state)
@@ -150,6 +161,21 @@ private fun CollapsingHeader(collapse: HeaderCollapse, heightPx: Float, content:
     }
 }
 
+// The address of the opened file, for the share button. Null while loading, on errors and on the home screen.
+private fun sourceOf(state: ViewerState): Uri? = when (state) {
+    is ViewerState.Text -> state.uri
+    is ViewerState.External -> state.uri
+    is ViewerState.Pdf -> state.uri
+    is ViewerState.PdfProtected -> state.uri
+    is ViewerState.Doc -> state.uri
+    else -> null
+}
+
+private fun shareAction(state: ViewerState, onShare: (Uri, String) -> Unit): (() -> Unit)? {
+    val uri = sourceOf(state) ?: return null
+    return { onShare(uri, titleOf(state)) }
+}
+
 private fun titleOf(state: ViewerState): String = when (state) {
     is ViewerState.Text -> state.name
     is ViewerState.External -> state.name
@@ -161,7 +187,7 @@ private fun titleOf(state: ViewerState): String = when (state) {
 
 // The title is one line with an ellipsis, so a long file name can never push the back button off screen.
 @Composable
-private fun ViewerHeader(title: String, onBack: () -> Unit) {
+private fun ViewerHeader(title: String, onBack: () -> Unit, onShare: (() -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -174,6 +200,12 @@ private fun ViewerHeader(title: String, onBack: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
+        // Part of the header: it hides and fades together with the title bar.
+        if (onShare != null) {
+            PortoIconButton(onClick = onShare) {
+                Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.viewer_share))
+            }
+        }
     }
 }
 
