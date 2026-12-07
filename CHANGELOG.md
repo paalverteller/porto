@@ -53,6 +53,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Set-as-default flow is a full page in the design-system style (cards, pill buttons, status titles) reached from
+  Settings, instead of a pop-up dialog.
 - Home screen: the Default button moved into Settings; a Settings button sits above Open file. The dark theme is now
   Midnight Indigo (`#0B0D17`) with matching surfaces and text colors.
 - Documentation refreshed: README (formats, features, install and Play Protect notes, workflows), `android/README.md`,

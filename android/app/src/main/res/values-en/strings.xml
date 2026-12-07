@@ -58,7 +58,11 @@
     <string name="default_settings">Open settings</string>
     <string name="default_recheck">Check again</string>
     <string name="default_back">Back</string>
-    <string name="default_close">Close</string>
+    <string name="default_choose_title">Choose a file type</string>
+    <string name="default_result_ours_title">All set</string>
+    <string name="default_result_notset_title">One step left</string>
+    <string name="default_result_other_title">Another app is selected</string>
+    <string name="default_another">Another file type</string>
     <string name="viewer_share">Share</string>
     <string name="share_failed">Could not share the file</string>
     <string name="settings_appearance">Appearance</string>

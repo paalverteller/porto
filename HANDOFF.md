@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 26 applied. **Next patch number: 27.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 27 applied. **Next patch number: 28.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -149,8 +149,8 @@ the release notes in the Android Developer Console once the id and key are final
     with "Open file", not for files another app handed over once (those are removed when they fail to open).
     **UNVERIFIED on a device.** No per-entry delete, no search yet. The real viewer should move this to Room
     (`DocumentEntity` already exists in `core:data`) and drop `HistoryStore`.
-12. **Default viewer (patch 16):** `DefaultApps.kt`, `DefaultAppDialog.kt`. Android only allows the default to be chosen in its
-    own "open with ... Always" window, per file type; the dialog guides to it and shows the app that holds the default.
+12. **Default viewer (patch 16):** `DefaultApps.kt`, `DefaultAppScreen.kt` (a page reached from Settings since patch 27; it was a dialog). Android only allows the default to be chosen in its
+    own "open with ... Always" window, per file type; the page guides to it and shows the app that holds the default.
     Defaults are per MIME type: a file manager that sends another type (for example `application/octet-stream` for .md)
     is not covered. **UNVERIFIED on devices** (manufacturer variants of the system window and of "Open by default").
     The manifest now lists DOCX and ODT; before patch 16 Android never offered Porto for them.
@@ -242,3 +242,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 24 | Docs: AGENTS (no local-first advice, file-name rule, runner rules), DECISIONS and BUILD_REPORT (application id), known gap 19 |
 | 25 | PDF viewer: zoom buttons removed (the page counter stays) |
 | 26 | Settings screen: theme (device, light, dark), color scheme (3 light backgrounds), indigo dark theme, `PortoSelect`; Default button moved into Settings |
+| 27 | Set-as-default flow redesigned as a full page (no pop-up dialog) |

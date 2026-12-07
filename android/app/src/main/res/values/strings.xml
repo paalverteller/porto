@@ -58,7 +58,11 @@
     <string name="default_settings">Открыть настройки</string>
     <string name="default_recheck">Проверить снова</string>
     <string name="default_back">Назад</string>
-    <string name="default_close">Закрыть</string>
+    <string name="default_choose_title">Выберите тип файла</string>
+    <string name="default_result_ours_title">Всё готово</string>
+    <string name="default_result_notset_title">Остался один шаг</string>
+    <string name="default_result_other_title">Сейчас выбрано другое приложение</string>
+    <string name="default_another">Другой тип файла</string>
     <string name="viewer_share">Поделиться</string>
     <string name="share_failed">Не удалось поделиться файлом</string>
     <string name="settings_appearance">Оформление</string>

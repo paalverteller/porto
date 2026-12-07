@@ -41,7 +41,7 @@ import com.example.viewer.ui.SettingsScreen
 import com.example.viewer.ui.SettingsViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.viewer.core.designsystem.PortoTheme
-import com.example.viewer.ui.DefaultAppDialog
+import com.example.viewer.ui.DefaultAppScreen
 import com.example.viewer.ui.PortoHome
 import com.example.viewer.ui.ShareEvent
 import com.example.viewer.ui.ViewerScreen
@@ -111,13 +111,14 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
             if (!started) Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
         }
     }
-    var showDefault by remember { mutableStateOf(false) }
     var page by rememberSaveable { mutableStateOf(Page.Home) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.open(uri)
     }
     BackHandler(enabled = state != ViewerState.Idle) { viewModel.close() }
-    BackHandler(enabled = page == Page.Settings && state == ViewerState.Idle) { page = Page.Home }
+    BackHandler(enabled = page != Page.Home && state == ViewerState.Idle) {
+        page = if (page == Page.Default) Page.Settings else Page.Home
+    }
     LaunchedEffect(state) { if (state != ViewerState.Idle) page = Page.Home }
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Box(Modifier.fillMaxSize()) {
@@ -137,19 +138,19 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
                             settings = settings,
                             onThemeMode = settingsViewModel::setThemeMode,
                             onBackdrop = settingsViewModel::setBackdrop,
-                            onDefault = { showDefault = true },
+                            onDefault = { page = Page.Default },
                             onBack = { page = Page.Home },
                         )
+                        Page.Default -> DefaultAppScreen(onBack = { page = Page.Settings })
                     }
                 }
             }
             StatusBarScrim(Modifier.align(Alignment.TopStart))
         }
     }
-    if (showDefault) DefaultAppDialog(onDismiss = { showDefault = false })
 }
 
-private enum class Page { Home, Settings }
+private enum class Page { Home, Settings, Default }
 
 // An opaque strip over the status bar, drawn last: nothing from the screen can show behind the clock and icons.
 @Composable
