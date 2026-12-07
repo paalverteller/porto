@@ -98,4 +98,20 @@
     <string name="signature_clear">Clear</string>
     <string name="signature_save">Save</string>
     <string name="signature_delete">Delete signature</string>
+    <string name="sign_action">Sign PDF</string>
+    <string name="sign_ghost">Signature on the page</string>
+    <string name="sign_cancel">Cancel</string>
+    <string name="sign_confirm">Done</string>
+    <string name="sign_place_hint">Drag the signature, pinch to resize</string>
+    <string name="sign_save_title">Save the signed file?</string>
+    <string name="sign_save_body">The copy goes to the Documents/Porto-files folder. Pages become images: the text in the copy cannot be selected.</string>
+    <string name="sign_yes">Yes</string>
+    <string name="sign_no">No</string>
+    <string name="sign_none_title">No signature yet</string>
+    <string name="sign_none_body">Draw it once in the settings and it will always be at hand.</string>
+    <string name="sign_create">Create signature</string>
+    <string name="sign_close">Close</string>
+    <string name="sign_saving">Saving the copy…</string>
+    <string name="sign_saved">Signed copy saved in Documents/Porto-files</string>
+    <string name="sign_failed">Could not sign the file</string>
 </resources>

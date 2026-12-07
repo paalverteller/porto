@@ -85,19 +85,26 @@ fun ViewerScreen(
     state: ViewerState,
     onBack: () -> Unit,
     onShare: (Uri, String) -> Unit,
+    sign: SignUi,
     modifier: Modifier = Modifier,
 ) {
     val headerPx = with(LocalDensity.current) { HEADER_HEIGHT.toPx() }
     val collapse = remember(headerPx) { HeaderCollapse(headerPx) }
     LaunchedEffect(state) { collapse.reset() }
+    var signStep by remember(state) { mutableStateOf<SignStep>(SignStep.None) }
+    val signAction: (() -> Unit)? = if (state is ViewerState.Pdf) {
+        { signStep = if (sign.signature == null) SignStep.NoSignature else SignStep.Placing }
+    } else {
+        null
+    }
     Column(modifier.fillMaxSize().nestedScroll(collapse)) {
         CollapsingHeader(collapse, headerPx) {
-            ViewerHeader(title = titleOf(state), onBack = onBack, onShare = shareAction(state, onShare))
+            ViewerHeader(title = titleOf(state), onBack = onBack, onSign = signAction, onShare = shareAction(state, onShare))
         }
         when (state) {
             is ViewerState.Text -> TextBody(state)
             is ViewerState.External -> ExternalBody(state)
-            is ViewerState.Pdf -> PdfBody(state)
+            is ViewerState.Pdf -> PdfBody(state, sign, signStep) { signStep = it }
             is ViewerState.PdfProtected -> MessageBody(stringResource(R.string.pdf_protected))
             is ViewerState.Doc ->
                 if (state.doc.blocks.isEmpty()) MessageBody(stringResource(R.string.doc_empty)) else DocBody(state)
@@ -185,7 +192,7 @@ private fun titleOf(state: ViewerState): String = when (state) {
 
 // The title is one line with an ellipsis, so a long file name can never push the back button off screen.
 @Composable
-private fun ViewerHeader(title: String, onBack: () -> Unit, onShare: (() -> Unit)?) {
+private fun ViewerHeader(title: String, onBack: () -> Unit, onSign: (() -> Unit)?, onShare: (() -> Unit)?) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -198,7 +205,12 @@ private fun ViewerHeader(title: String, onBack: () -> Unit, onShare: (() -> Unit
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = 8.dp),
         )
-        // Part of the header: it hides and fades together with the title bar.
+        // Part of the header: the buttons hide and fade together with the title bar.
+        if (onSign != null) {
+            PortoIconButton(onClick = onSign) {
+                Icon(painterResource(R.drawable.ic_sign), contentDescription = stringResource(R.string.sign_action))
+            }
+        }
         if (onShare != null) {
             PortoIconButton(onClick = onShare) {
                 Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.viewer_share))
@@ -339,17 +351,19 @@ private fun DocTable(table: DocBlock.Table) {
 private const val MAX_PDF_WIDTH_PX = 2400
 
 @Composable
-private fun PdfBody(state: ViewerState.Pdf) {
+private fun PdfBody(state: ViewerState.Pdf, sign: SignUi, step: SignStep, onStep: (SignStep) -> Unit) {
     val listState = rememberLazyListState()
     val current by remember { derivedStateOf { listState.firstVisibleItemIndex + 1 } }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val widthPx = with(LocalDensity.current) { maxWidth.roundToPx() }.coerceAtMost(MAX_PDF_WIDTH_PX)
+        val density = LocalDensity.current
+        val widthPx = with(density) { maxWidth.roundToPx() }.coerceAtMost(MAX_PDF_WIDTH_PX)
         PdfPageList(state.pages, listState, maxWidth, widthPx)
         PdfPageCounter(
             current = current,
             total = state.pages.pageCount,
             modifier = Modifier.align(Alignment.BottomEnd),
         )
+        PdfSignLayer(step, onStep, sign, listState, with(density) { maxWidth.toPx() }, with(density) { maxHeight.toPx() })
     }
 }
 

@@ -98,4 +98,20 @@
     <string name="signature_clear">Очистить</string>
     <string name="signature_save">Сохранить</string>
     <string name="signature_delete">Удалить подпись</string>
+    <string name="sign_action">Подписать PDF</string>
+    <string name="sign_ghost">Подпись на странице</string>
+    <string name="sign_cancel">Отмена</string>
+    <string name="sign_confirm">Готово</string>
+    <string name="sign_place_hint">Перетащите подпись, щипком меняйте размер</string>
+    <string name="sign_save_title">Сохранить подписанный файл?</string>
+    <string name="sign_save_body">Копия появится в папке Documents/Porto-files. Страницы станут изображениями: текст в копии нельзя выделить.</string>
+    <string name="sign_yes">Да</string>
+    <string name="sign_no">Нет</string>
+    <string name="sign_none_title">Подписи ещё нет</string>
+    <string name="sign_none_body">Нарисуйте её один раз в настройках, и она всегда будет под рукой.</string>
+    <string name="sign_create">Создать подпись</string>
+    <string name="sign_close">Закрыть</string>
+    <string name="sign_saving">Сохраняем копию…</string>
+    <string name="sign_saved">Подписанная копия сохранена в Documents/Porto-files</string>
+    <string name="sign_failed">Не удалось подписать файл</string>
 </resources>

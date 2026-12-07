@@ -19,6 +19,10 @@ the real engines are being wired in.
   read it), so the list keeps working after a restart.
 - **Share** button in the top bar (it hides with the bar while you scroll): sends a copy of the open file through
   Android's share sheet. Porto adds no permission for this.
+- **Sign a PDF**: draw your signature once in the settings. In a PDF tap the pen in the top bar, drag the signature to the
+  place (pinch to resize), tap the check mark and choose whether to save a signed copy. The copy is saved as
+  `<name>-signed.pdf` in `Documents/Porto-files`; its pages become images, so its text cannot be selected. The original is
+  never changed. This is a picture of a signature, not a digital signature.
 - **Settings** (button above Open file): theme from a dropdown (device, light, dark), color scheme (page background of the
   light theme: White Sail, Quiet Harbor, Dockside Sunset, Porto Rooftops), and "Set as default", which guides you through Android's own
   "open with / Always" window, and **Clean up**, which removes Porto's own temporary files and forgotten copies (it cannot

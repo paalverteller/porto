@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- PDF signing: a pen button in the PDF top bar shows the saved signature as a transparent overlay; drag it onto a page, pinch
+  to resize, tap the check mark, then answer "Save the signed file?". Yes writes `<name>-signed.pdf` into
+  `Documents/Porto-files` and opens it. The copy is built from page images (no text layer); the original is untouched. With
+  no saved signature the button offers to create one.
 - Settings > Signature: draw a signature with a finger on a white pad; it is saved as a transparent PNG in the app-private
   storage (`filesDir/signature.png`) and can be changed or deleted. It is a picture of a signature, not a digital signature.
 - Settings > Storage > Clean up: deletes Porto's cache (share copies, PDF and office work files, reports) and copies in

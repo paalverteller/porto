@@ -38,6 +38,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.viewer.core.model.ThemeMode
 import com.example.viewer.ui.SettingsScreen
+import com.example.viewer.ui.SignEvent
+import com.example.viewer.ui.SignUi
 import com.example.viewer.ui.SettingsViewModel
 import com.example.viewer.ui.SignatureScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -104,6 +106,7 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val cleanState by settingsViewModel.cleanState.collectAsStateWithLifecycle()
     val signature by settingsViewModel.signature.collectAsStateWithLifecycle()
+    val signing by viewModel.signing.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
         viewModel.shareEvents.collect { event ->
@@ -112,6 +115,17 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
                 ShareEvent.Failed -> false
             }
             if (!started) Toast.makeText(context, R.string.share_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.signEvents.collect { event ->
+            when (event) {
+                is SignEvent.Saved -> {
+                    Toast.makeText(context, R.string.sign_saved, Toast.LENGTH_LONG).show()
+                    viewModel.open(event.uri)
+                }
+                SignEvent.Failed -> Toast.makeText(context, R.string.sign_failed, Toast.LENGTH_LONG).show()
+            }
         }
     }
     var page by rememberSaveable { mutableStateOf(Page.Home) }
@@ -127,7 +141,20 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().padding(padding)) {
                 if (state != ViewerState.Idle) {
-                    ViewerScreen(state = state, onBack = viewModel::close, onShare = viewModel::share)
+                    ViewerScreen(
+                        state = state,
+                        onBack = viewModel::close,
+                        onShare = viewModel::share,
+                        sign = SignUi(
+                            signature = signature,
+                            saving = signing,
+                            onSave = viewModel::signCurrent,
+                            onCreate = {
+                                viewModel.close()
+                                page = Page.Signature
+                            },
+                        ),
+                    )
                 } else {
                     when (page) {
                         Page.Home -> PortoHome(

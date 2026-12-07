@@ -1,6 +1,7 @@
 package com.example.viewer.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
@@ -49,6 +50,8 @@ class ViewerViewModel @Inject constructor(
     @IoDispatcher private val io: CoroutineDispatcher,
     private val historyStore: HistoryStore,
     private val portoFiles: PortoFiles,
+    private val pdfSigner: PdfSigner,
+    private val signatureStore: SignatureStore,
 ) : ViewModel() {
     private val mutable = MutableStateFlow<ViewerState>(ViewerState.Idle)
     val state: StateFlow<ViewerState> = mutable.asStateFlow()
@@ -56,6 +59,10 @@ class ViewerViewModel @Inject constructor(
     private var job: Job? = null
     private val shareChannel = Channel<ShareEvent>(Channel.BUFFERED)
     val shareEvents: Flow<ShareEvent> = shareChannel.receiveAsFlow()
+    private val signMutable = MutableStateFlow(false)
+    val signing: StateFlow<Boolean> = signMutable.asStateFlow()
+    private val signChannel = Channel<SignEvent>(Channel.BUFFERED)
+    val signEvents: Flow<SignEvent> = signChannel.receiveAsFlow()
 
     fun open(uri: Uri) {
         job?.cancel()
@@ -75,6 +82,40 @@ class ViewerViewModel @Inject constructor(
     fun clearHistory() {
         viewModelScope.launch { withContext(io) { historyStore.clear() } }
     }
+
+    // Sign button: writes a signed copy of the open PDF into Porto-files; the screen then opens it.
+    fun signCurrent(placement: SignaturePlacement) {
+        val current = mutable.value as? ViewerState.Pdf ?: return
+        val signature = signatureStore.signature.value ?: return
+        if (signMutable.value) return
+        signMutable.value = true
+        viewModelScope.launch {
+            val event = withContext(io) { writeSigned(current.uri, current.name, signature, placement) }
+            signMutable.value = false
+            signChannel.send(event)
+        }
+    }
+
+    // The PDF is copied to a real file first (the renderer needs one), then written page by page.
+    private fun writeSigned(source: Uri, name: String, signature: Bitmap, placement: SignaturePlacement): SignEvent {
+        val input = File(File(context.cacheDir, "sign"), "input.pdf")
+        return try {
+            val stream = context.contentResolver.openInputStream(source) ?: return SignEvent.Failed
+            if (!copyLimited(stream, input, MAX_SIGN_BYTES)) return SignEvent.Failed
+            val saved = portoFiles.saveNew(signedName(name), "application/pdf") { out ->
+                pdfSigner.sign(input, signature, placement, out)
+            }
+            if (saved != null) SignEvent.Saved(saved) else SignEvent.Failed
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            SignEvent.Failed
+        } finally {
+            input.delete()
+        }
+    }
+
+    private fun signedName(name: String): String = name.substringBeforeLast('.', name) + "-signed.pdf"
 
     // Share button: copy the file on the IO dispatcher, then let the screen open the share sheet.
     fun share(source: Uri, name: String) {
@@ -215,6 +256,7 @@ class ViewerViewModel @Inject constructor(
     private companion object {
         const val MAX_BYTES = 2 * 1024 * 1024
         const val MAX_LINE = 2000
+        const val MAX_SIGN_BYTES = 100L * 1024 * 1024
         val TEXT_EXT = setOf(
             "txt", "log", "md", "markdown", "json", "xml", "csv", "tsv", "html", "htm", "xhtml",
             "yaml", "yml", "toml", "ini", "cfg", "conf", "srt", "vtt",

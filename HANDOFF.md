@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 32 applied. **Next patch number: 33.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 33 applied. **Next patch number: 34.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -199,6 +199,13 @@ the release notes in the Android Developer Console once the id and key are final
 20. **Docs (patches 25 to 28):** `docs/SPEC.md` and `android/docs/store/*` do not yet mention the settings screen, the color
     schemes or the Porto-files copies. The data-safety draft should say that opened files are copied into the shared folder
     `Documents/Porto-files` (other apps with storage access can read it) and never leave the phone. **UNVERIFIED:** I have not read those files.
+21. **PDF signing (patch 33) flattens the file.** The platform cannot edit a PDF, so `PdfSigner.kt` renders every page to an
+    image (about 144 dpi) and writes a new PDF with the signature drawn on its page: the copy looks like the original but its
+    text cannot be selected or searched, and large scans grow. The original is never changed (the copy is `<name>-signed.pdf`
+    in `Documents/Porto-files`). It is a picture of a signature, not a digital or qualified electronic signature. Better
+    route, **UNVERIFIED**: `androidx.pdf` (already in `engine:pdf`, 1.0.0-beta01) has `EditablePdfDocument.applyEdits` with a
+    `StampAnnotation` and `createWriteHandle()`, which would keep the text; the API is experimental and needs the PDF
+    sandbox service, so it must be tried on a real device first. Limits: 300 pages, 100 MB.
 
 ## Next steps, in order
 
@@ -255,3 +262,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 30 | Porto-files is now the public folder `Documents/Porto-files` (MediaStore, visible in file managers) |
 | 31 | Settings: Clean button (cache and forgotten copies) with a progress animation and a counting result |
 | 32 | Settings: draw and store a signature (transparent PNG, app-private); signature page |
+| 33 | PDF viewer: sign a PDF (pen button, drag and resize the signature, confirm, save a signed copy) |
