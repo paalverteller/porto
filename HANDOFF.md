@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 29 applied. **Next patch number: 30.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 30 applied. **Next patch number: 31.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -144,11 +144,13 @@ the release notes in the Android Developer Console once the id and key are final
     formats (all list items get a bullet). Old `.doc`/`.xls`/`.ppt` and Google `.gdoc` link files are still handed to
     another app; Google Docs must be downloaded as .docx, .odt or .pdf. No unit tests yet (the readers use the Android
     XmlPullParser); add Robolectric or move the readers to a JVM module with kxml2 when the real engines are wired.
-11. **History (patches 15 and 28) is interim:** `HistoryStore.kt` keeps address, name and time of the last 10 files in
-    SharedPreferences (JSON). Since patch 28 every opened file is copied into `filesDir/Porto-files/<id>/<name>`
-    (`PortoFiles.kt`, at most 100 MB per file) and the entry holds the FileProvider address of the copy; older entries
-    and files over the limit keep the original address, which needs a persisted read permission. Copies of dropped,
-    failed and cleared entries are deleted. The folder is app-private (not visible in a file manager).
+11. **History (patches 15, 28 and 30) is interim:** `HistoryStore.kt` keeps address, name and time of the last 10 files in
+    SharedPreferences (JSON). Every opened file is copied into `Documents/Porto-files` (`PortoFiles.kt`, through MediaStore,
+    no permission, at most 100 MB per file) and the entry holds the address of the copy; older entries and files over the
+    limit keep the original address, which needs a persisted read permission. Copies of dropped, failed and cleared
+    entries are deleted. The folder is visible in file managers and to other apps with storage access; after a reinstall
+    the app can no longer see or delete its old files. **UNVERIFIED on a device:** MediaStore insert and read-back of
+    non-media files, the MIME type of `.md` and `.fb2`.
     **UNVERIFIED on a device.** No per-entry delete, no search yet. The real viewer should move this to Room
     (`DocumentEntity` already exists in `core:data`) and drop `HistoryStore`.
 12. **Default viewer (patch 16):** `DefaultApps.kt`, `DefaultAppScreen.kt` (a page reached from Settings since patch 27; it was a dialog). Android only allows the default to be chosen in its
@@ -195,8 +197,8 @@ the release notes in the Android Developer Console once the id and key are final
     listing drafts (FB2 and EPUB listed as supported), the last paragraph of `android/docs/BUILD_REPORT.md` (describes the
     browser preview as the full reader), and `android/scripts/apk-doctor.sh` (empty signer fields, finding 10).
 20. **Docs (patches 25 to 28):** `docs/SPEC.md` and `android/docs/store/*` do not yet mention the settings screen, the color
-    schemes or the Porto-files copies. The data-safety draft should say that opened files are copied into app-private
-    storage (`Porto-files`) and never leave the phone. **UNVERIFIED:** I have not read those files.
+    schemes or the Porto-files copies. The data-safety draft should say that opened files are copied into the shared folder
+    `Documents/Porto-files` (other apps with storage access can read it) and never leave the phone. **UNVERIFIED:** I have not read those files.
 
 ## Next steps, in order
 
@@ -250,3 +252,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 27 | Set-as-default flow redesigned as a full page (no pop-up dialog) |
 | 28 | Porto-files: opened files are copied into the app-private `Porto-files/` folder; the history points at the copy |
 | 29 | Fourth color scheme: Porto Rooftops (terracotta) |
+| 30 | Porto-files is now the public folder `Documents/Porto-files` (MediaStore, visible in file managers) |

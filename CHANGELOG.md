@@ -57,6 +57,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Porto-files is now the public folder `Documents/Porto-files` (MediaStore, no permission) instead of app-private
+  storage, so the copies are visible in file managers. Other apps with storage access can read it.
 - Set-as-default flow is a full page in the design-system style (cards, pill buttons, status titles) reached from
   Settings, instead of a pop-up dialog.
 - Home screen: the Default button moved into Settings; a Settings button sits above Open file. The dark theme is now

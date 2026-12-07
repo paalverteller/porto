@@ -15,7 +15,8 @@ the real engines are being wired in.
 ## Features
 
 - Opens files from the file picker or from any app's "open with" (also "send to"); the last 10 files are on the home screen.
-  Each opened file is copied into the app's private `Porto-files` folder, so the list keeps working after a restart.
+  Each opened file is copied into `Documents/Porto-files` (visible in your file manager; other apps with storage access can
+  read it), so the list keeps working after a restart.
 - **Share** button in the top bar (it hides with the bar while you scroll): sends a copy of the open file through
   Android's share sheet. Porto adds no permission for this.
 - **Settings** (button above Open file): theme from a dropdown (device, light, dark), color scheme (page background of the

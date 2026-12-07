@@ -2,5 +2,4 @@
 <paths>
     <cache-path name="reports" path="reports/" />
     <cache-path name="shared" path="shared/" />
-    <files-path name="porto_files" path="Porto-files/" />
 </paths>

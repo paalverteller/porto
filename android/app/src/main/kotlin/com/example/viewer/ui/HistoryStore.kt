@@ -20,7 +20,7 @@ data class HistoryEntry(val uri: String, val name: String, val openedAt: Long)
  * The last [MAX_ENTRIES] files that were opened, newest first, kept in the app-private SharedPreferences (no network,
  * no database). Only the address is stored, never the file. The methods block on disk: call them off the main thread.
  *
- * Every opened file is first copied into the Porto-files folder ([PortoFiles]) and the entry points at that private copy,
+ * Every opened file is first copied into the Porto-files folder ([PortoFiles]) and the entry points at that copy,
  * so it opens again after a restart whatever permission the original address came with. If a file cannot be copied
  * (too big, no space) the original address is kept; that entry needs a persisted read permission, which only files chosen
  * with "Open file" can have. An entry that fails to open is removed by the caller, together with its copy.
