@@ -73,6 +73,21 @@ private val DocksideSunsetColors = SchemeColors(
     onPrimaryContainer = 0xFF3A1A0A.toInt(),
 )
 
+private val PortoRooftopsColors = SchemeColors(
+    background = 0xFFE2A58B.toInt(),
+    surfaceContainer = 0xFFE9B9A3.toInt(),
+    surfaceContainerHigh = 0xFFEFCBB9.toInt(),
+    surfaceContainerHighest = 0xFFF4DACC.toInt(),
+    onSurface = 0xFF2B140B.toInt(),
+    onSurfaceVariant = 0xFF4A2517.toInt(),
+    outline = 0xFF6E3A26.toInt(),
+    outlineVariant = 0xFFC58C73.toInt(),
+    primary = 0xFF7A2810.toInt(),
+    onPrimary = 0xFFFFFFFF.toInt(),
+    primaryContainer = 0xFFF6E0D4.toInt(),
+    onPrimaryContainer = 0xFF3F1507.toInt(),
+)
+
 /**
  * The page background of the light theme that the reader can pick ("colour scheme" in the settings). The dark theme
  * has one fixed look ([Palette.Dark]). To add a background: add a [SchemeColors] value, an entry here, its name in
@@ -82,6 +97,7 @@ enum class Backdrop(val id: String, val colors: SchemeColors) {
     WhiteSail("white-sail", WhiteSailColors),
     QuietHarbor("quiet-harbor", QuietHarborColors),
     DocksideSunset("dockside-sunset", DocksideSunsetColors),
+    PortoRooftops("porto-rooftops", PortoRooftopsColors),
     ;
 
     companion object {

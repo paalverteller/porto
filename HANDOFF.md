@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 28 applied. **Next patch number: 29.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 29 applied. **Next patch number: 30.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -249,3 +249,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 26 | Settings screen: theme (device, light, dark), color scheme (3 light backgrounds), indigo dark theme, `PortoSelect`; Default button moved into Settings |
 | 27 | Set-as-default flow redesigned as a full page (no pop-up dialog) |
 | 28 | Porto-files: opened files are copied into the app-private `Porto-files/` folder; the history points at the copy |
+| 29 | Fourth color scheme: Porto Rooftops (terracotta) |

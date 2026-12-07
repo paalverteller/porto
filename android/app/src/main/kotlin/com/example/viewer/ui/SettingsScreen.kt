@@ -139,4 +139,5 @@ private fun Backdrop.nameRes(): Int = when (this) {
     Backdrop.WhiteSail -> R.string.scheme_white_sail
     Backdrop.QuietHarbor -> R.string.scheme_quiet_harbor
     Backdrop.DocksideSunset -> R.string.scheme_dockside_sunset
+    Backdrop.PortoRooftops -> R.string.scheme_porto_rooftops
 }

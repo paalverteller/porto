@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Color scheme Porto Rooftops (terracotta page background `#E2A58B`, dark brown text, brick-red accent). The contrast of
+  every pair is checked by `SchemeContrastTest`.
 - Porto-files: every opened file is copied into the app-private folder `Porto-files` (`PortoFiles.kt`, up to 100 MB per
   file). The history entry points at the copy. Copies of entries that leave the history are deleted.
 - Settings screen (button above Open file): theme from a dropdown (device, light, dark) and color scheme (page

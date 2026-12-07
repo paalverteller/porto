@@ -75,6 +75,7 @@
     <string name="scheme_white_sail">White Sail</string>
     <string name="scheme_quiet_harbor">Quiet Harbor</string>
     <string name="scheme_dockside_sunset">Dockside Sunset</string>
+    <string name="scheme_porto_rooftops">Porto Rooftops</string>
     <string name="scheme_midnight_indigo">Midnight Indigo</string>
     <string name="settings_default_title">Default app</string>
     <string name="settings_default_body">Open files in Porto right away, without picking an app each time.</string>
