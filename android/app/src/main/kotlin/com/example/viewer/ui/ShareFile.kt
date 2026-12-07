@@ -63,7 +63,7 @@ internal fun startShare(context: Context, event: ShareEvent.Ready): Boolean {
     }
 }
 
-private fun safeFileName(name: String): String {
+internal fun safeFileName(name: String): String {
     val cleaned = name.replace(BAD_NAME_CHARS, "_").trim().trim('.')
     if (cleaned.isEmpty()) return FALLBACK_NAME
     if (cleaned.length <= MAX_NAME) return cleaned

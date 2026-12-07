@@ -20,13 +20,15 @@ data class HistoryEntry(val uri: String, val name: String, val openedAt: Long)
  * The last [MAX_ENTRIES] files that were opened, newest first, kept in the app-private SharedPreferences (no network,
  * no database). Only the address is stored, never the file. The methods block on disk: call them off the main thread.
  *
- * To open an entry again after a restart the app needs a persisted read permission for the address. That is possible
- * for files chosen with "Open file"; files that another app handed over for a single use may not be readable later.
- * Such an entry fails to open and is removed from the history by the caller.
+ * Every opened file is first copied into the Porto-files folder ([PortoFiles]) and the entry points at that private copy,
+ * so it opens again after a restart whatever permission the original address came with. If a file cannot be copied
+ * (too big, no space) the original address is kept; that entry needs a persisted read permission, which only files chosen
+ * with "Open file" can have. An entry that fails to open is removed by the caller, together with its copy.
  */
 @Singleton
 class HistoryStore @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val portoFiles: PortoFiles,
 ) {
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val lock = Any()
@@ -39,8 +41,10 @@ class HistoryStore @Inject constructor(
             val entry = HistoryEntry(key, name, System.currentTimeMillis())
             val all = listOf(entry) + mutable.value.filter { it.uri != key }
             keepAccess(uri)
-            all.drop(MAX_ENTRIES).forEach { releaseAccess(Uri.parse(it.uri)) }
-            save(all.take(MAX_ENTRIES))
+            all.drop(MAX_ENTRIES).forEach { discard(Uri.parse(it.uri)) }
+            val kept = all.take(MAX_ENTRIES)
+            save(kept)
+            portoFiles.prune(kept.map { it.uri })
         }
     }
 
@@ -48,7 +52,7 @@ class HistoryStore @Inject constructor(
         synchronized(lock) {
             val key = uri.toString()
             if (mutable.value.none { it.uri == key }) return
-            releaseAccess(uri)
+            discard(uri)
             save(mutable.value.filter { it.uri != key })
         }
     }
@@ -56,6 +60,7 @@ class HistoryStore @Inject constructor(
     fun clear() {
         synchronized(lock) {
             mutable.value.forEach { releaseAccess(Uri.parse(it.uri)) }
+            portoFiles.deleteAll()
             save(emptyList())
         }
     }
@@ -63,6 +68,11 @@ class HistoryStore @Inject constructor(
     private fun save(list: List<HistoryEntry>) {
         prefs.edit().putString(KEY, encode(list)).apply()
         mutable.value = list
+    }
+
+    private fun discard(uri: Uri) {
+        releaseAccess(uri)
+        portoFiles.delete(uri)
     }
 
     private fun keepAccess(uri: Uri) {

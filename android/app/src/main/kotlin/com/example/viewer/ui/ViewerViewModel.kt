@@ -48,6 +48,7 @@ class ViewerViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     @IoDispatcher private val io: CoroutineDispatcher,
     private val historyStore: HistoryStore,
+    private val portoFiles: PortoFiles,
 ) : ViewModel() {
     private val mutable = MutableStateFlow<ViewerState>(ViewerState.Idle)
     val state: StateFlow<ViewerState> = mutable.asStateFlow()
@@ -61,7 +62,7 @@ class ViewerViewModel @Inject constructor(
         releasePdf()
         mutable.value = ViewerState.Loading
         job = viewModelScope.launch {
-            mutable.value = withContext(io) { load(uri).also { trackHistory(uri, it) } }
+            mutable.value = withContext(io) { openTracked(uri) }
         }
     }
 
@@ -80,19 +81,49 @@ class ViewerViewModel @Inject constructor(
         viewModelScope.launch { shareChannel.send(withContext(io) { prepareShare(context, source, name) }) }
     }
 
-    // Runs on the IO dispatcher. A file that cannot be opened any more (permission gone, file deleted) leaves the list.
-    private fun trackHistory(uri: Uri, result: ViewerState) {
+    // Runs on the IO dispatcher. The file is copied into the Porto-files folder first, so its history entry still opens
+    // after a restart; when the copy is not possible the original address is used, as before. A file that cannot be
+    // opened any more (deleted, no permission) leaves the history and its copy is removed.
+    private fun openTracked(source: Uri): ViewerState {
+        val name = displayName(source)
+        val hint = mimeOf(source)
+        val target = copyIntoPortoFiles(source, name) ?: source
+        val result = load(target, hint)
+        trackHistory(target, name, result)
+        return result
+    }
+
+    private fun mimeOf(uri: Uri): String? =
         try {
-            if (result == ViewerState.Failed) historyStore.remove(uri) else historyStore.record(uri, displayName(uri))
+            context.contentResolver.getType(uri)
+        } catch (expected: RuntimeException) {
+            null
+        }
+
+    private fun copyIntoPortoFiles(source: Uri, name: String): Uri? =
+        try {
+            portoFiles.copyIn(source, name)
+        } catch (expected: RuntimeException) {
+            null
+        }
+
+    private fun trackHistory(uri: Uri, name: String, result: ViewerState) {
+        try {
+            if (result == ViewerState.Failed) {
+                historyStore.remove(uri)
+                portoFiles.delete(uri)
+            } else {
+                historyStore.record(uri, name)
+            }
         } catch (expected: RuntimeException) {
             // History is a convenience: it must never stop a file from opening.
         }
     }
 
-    private fun load(uri: Uri): ViewerState {
+    private fun load(uri: Uri, mimeHint: String?): ViewerState {
         return try {
             val resolver = context.contentResolver
-            val mime = resolver.getType(uri)
+            val mime = mimeHint ?: resolver.getType(uri)
             val name = displayName(uri)
             val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
             if (isPdf(ext, mime)) return openPdf(uri, name)

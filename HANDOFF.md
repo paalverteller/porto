@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 27 applied. **Next patch number: 28.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 28 applied. **Next patch number: 29.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -144,9 +144,11 @@ the release notes in the Android Developer Console once the id and key are final
     formats (all list items get a bullet). Old `.doc`/`.xls`/`.ppt` and Google `.gdoc` link files are still handed to
     another app; Google Docs must be downloaded as .docx, .odt or .pdf. No unit tests yet (the readers use the Android
     XmlPullParser); add Robolectric or move the readers to a JVM module with kxml2 when the real engines are wired.
-11. **History (patch 15) is interim:** `HistoryStore.kt` keeps address, name and time of the last 10 files in
-    SharedPreferences (JSON). Reopening after a restart needs a persisted read permission: reliable for files chosen
-    with "Open file", not for files another app handed over once (those are removed when they fail to open).
+11. **History (patches 15 and 28) is interim:** `HistoryStore.kt` keeps address, name and time of the last 10 files in
+    SharedPreferences (JSON). Since patch 28 every opened file is copied into `filesDir/Porto-files/<id>/<name>`
+    (`PortoFiles.kt`, at most 100 MB per file) and the entry holds the FileProvider address of the copy; older entries
+    and files over the limit keep the original address, which needs a persisted read permission. Copies of dropped,
+    failed and cleared entries are deleted. The folder is app-private (not visible in a file manager).
     **UNVERIFIED on a device.** No per-entry delete, no search yet. The real viewer should move this to Room
     (`DocumentEntity` already exists in `core:data`) and drop `HistoryStore`.
 12. **Default viewer (patch 16):** `DefaultApps.kt`, `DefaultAppScreen.kt` (a page reached from Settings since patch 27; it was a dialog). Android only allows the default to be chosen in its
@@ -192,6 +194,9 @@ the release notes in the Android Developer Console once the id and key are final
 19. **Docs (patch 24):** still open, not changed on purpose: `docs/SPEC.md` (no share button, no new icon), the store
     listing drafts (FB2 and EPUB listed as supported), the last paragraph of `android/docs/BUILD_REPORT.md` (describes the
     browser preview as the full reader), and `android/scripts/apk-doctor.sh` (empty signer fields, finding 10).
+20. **Docs (patches 25 to 28):** `docs/SPEC.md` and `android/docs/store/*` do not yet mention the settings screen, the color
+    schemes or the Porto-files copies. The data-safety draft should say that opened files are copied into app-private
+    storage (`Porto-files`) and never leave the phone. **UNVERIFIED:** I have not read those files.
 
 ## Next steps, in order
 
@@ -243,3 +248,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 25 | PDF viewer: zoom buttons removed (the page counter stays) |
 | 26 | Settings screen: theme (device, light, dark), color scheme (3 light backgrounds), indigo dark theme, `PortoSelect`; Default button moved into Settings |
 | 27 | Set-as-default flow redesigned as a full page (no pop-up dialog) |
+| 28 | Porto-files: opened files are copied into the app-private `Porto-files/` folder; the history points at the copy |

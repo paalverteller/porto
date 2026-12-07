@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Porto-files: every opened file is copied into the app-private folder `Porto-files` (`PortoFiles.kt`, up to 100 MB per
+  file). The history entry points at the copy. Copies of entries that leave the history are deleted.
 - Settings screen (button above Open file): theme from a dropdown (device, light, dark) and color scheme (page
   background of the light theme: White Sail `#FFFFFF`, Quiet Harbor `#8CB2F2`, Dockside Sunset `#FFDECC`). Every scheme
   sets its own text, card and outline colors; `SchemeContrastTest` checks the contrast. New design-system control
@@ -83,6 +85,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   the patch runner rules; `DECISIONS.md` and `BUILD_REPORT.md` no longer name `com.example.viewer` as the application id.
 
 ### Fixed
+- Recent files: an entry could stop opening after a restart when another app had handed the file over for a single
+  use (no persistable permission). The history now holds a private copy. **UNVERIFIED on a device.**
 - detekt `MatchingDeclarationName` (debug run #15): `ShareEvent` moved from `ShareFile.kt` to its own file
   `ShareEvent.kt`. It was the only finding.
 - Viewer: text files (txt, md, html, xml, json, csv, log and similar) can be selected and copied: long press, drag
