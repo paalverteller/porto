@@ -104,6 +104,7 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 - Duplicate window insets on the placeholder screen.
 
 ### Removed
+- PDF viewer: the Larger / Smaller zoom buttons (patch 25). The page counter stays.
 - Grok Build scaffolding: `.grok/`, `.vercel/`, `startup.sh`, `vercel.json`, `artifacts/`, `migrations/`,
   `screenshots/`, and the old `build.yml` workflow.
 

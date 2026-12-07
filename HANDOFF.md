@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 24 applied. **Next patch number: 25.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 25 applied. **Next patch number: 26.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -136,7 +136,7 @@ the release notes in the Android Developer Console once the id and key are final
 8. **detekt debt (patch 11):** per-file rule exclusions in `android/config/detekt.yml` (marked "Debt").
    Remove each exclusion when the file is refactored or deleted (`ViewerViewModel.kt` is deleted with the interim viewer).
 9. **PDF (patch 13) is interim:** `PdfPages.kt` + `ViewerScreen.kt` use the platform `PdfRenderer`: no text selection,
-   no search, no password-protected files (message only), no pinch zoom (two buttons). The `engine:pdf` module (androidx.pdf
+   no search, no password-protected files (message only), no zoom at all (the two zoom buttons were removed in patch 25). The `engine:pdf` module (androidx.pdf
    beta) is still unused. Planned order: 14 DOCX/ODT text viewer, 15 history of the last 10 files (reopen from a
    saved URI), 16 guided "set Porto as default" button.
 10. **DOCX/ODT (patch 14) is interim:** `OfficeDocument.kt`, `DocxReader.kt`, `OdtReader.kt`. Shows headings,
@@ -240,3 +240,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 22 | Documentation refresh: README, android/README, SIGNING, AGENTS, PROJECT_INSTRUCTIONS, store drafts |
 | 23 | detekt: `ShareEvent` moved to `ShareEvent.kt` (MatchingDeclarationName, the only finding of run #15) |
 | 24 | Docs: AGENTS (no local-first advice, file-name rule, runner rules), DECISIONS and BUILD_REPORT (application id), known gap 19 |
+| 25 | PDF viewer: zoom buttons removed (the page counter stays) |
