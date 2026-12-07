@@ -232,6 +232,62 @@ class EpubBlocksTest {
     }
 }
 
+class SchemeContrastTest {
+    @Test
+    fun everyBackdropKeepsTextReadable() {
+        Backdrop.entries.forEach { backdrop ->
+            val c = backdrop.colors
+            val pairs = listOf(
+                c.onSurface to c.background,
+                c.onSurface to c.surfaceContainer,
+                c.onSurface to c.surfaceContainerHigh,
+                c.onSurface to c.surfaceContainerHighest,
+                c.onSurfaceVariant to c.background,
+                c.onSurfaceVariant to c.surfaceContainer,
+                c.onSurfaceVariant to c.surfaceContainerHigh,
+                c.onPrimary to c.primary,
+                c.onPrimaryContainer to c.primaryContainer,
+                c.primary to c.background,
+                c.primary to c.surfaceContainer,
+            )
+            pairs.forEach { (fg, bg) ->
+                val ratio = contrastRatio(fg, bg)
+                assertTrue("${backdrop.id}: contrast $ratio for ${fg.toUInt().toString(16)} on ${bg.toUInt().toString(16)}", ratio >= 4.5)
+            }
+            assertTrue("${backdrop.id}: outline", contrastRatio(c.outline, c.background) >= 3.0)
+        }
+    }
+
+    @Test
+    fun darkThemeKeepsTextReadable() {
+        val pairs = listOf(
+            Palette.Dark.onSurface to Palette.Dark.surfaceContainerHigh,
+            Palette.Dark.onSurface to Palette.Dark.surfaceContainerHighest,
+            Palette.Dark.onSurfaceVariant to Palette.Dark.background,
+            Palette.Dark.onSurfaceVariant to Palette.Dark.surfaceContainer,
+            Palette.Dark.onSurfaceVariant to Palette.Dark.surfaceContainerHigh,
+            Palette.Dark.primary to Palette.Dark.background,
+            Palette.Dark.primary to Palette.Dark.surfaceContainer,
+        )
+        pairs.forEach { (fg, bg) ->
+            val ratio = contrastRatio(fg, bg)
+            assertTrue("dark: contrast $ratio for ${fg.toUInt().toString(16)} on ${bg.toUInt().toString(16)}", ratio >= 4.5)
+        }
+        assertTrue(Palette.Dark.background == 0xFF0B0D17.toInt())
+    }
+
+    @Test
+    fun idsRoundTripAndUnknownIdsFallBack() {
+        assertEquals(Backdrop.entries.size, Backdrop.entries.map { it.id }.toSet().size)
+        Backdrop.entries.forEach { assertEquals(it, Backdrop.fromId(it.id)) }
+        ThemeMode.entries.forEach { assertEquals(it, ThemeMode.fromId(it.id)) }
+        assertEquals(Backdrop.WhiteSail, Backdrop.fromId(null))
+        assertEquals(Backdrop.WhiteSail, Backdrop.fromId("nope"))
+        assertEquals(ThemeMode.System, ThemeMode.fromId(null))
+        assertTrue(Backdrop.WhiteSail.colors.background == 0xFFFFFFFF.toInt())
+    }
+}
+
 class ContrastAndReportTest {
     @Test
     fun textPairsClearAa() {

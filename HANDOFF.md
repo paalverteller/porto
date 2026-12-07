@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 25 applied. **Next patch number: 26.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 26 applied. **Next patch number: 27.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -241,3 +241,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 23 | detekt: `ShareEvent` moved to `ShareEvent.kt` (MatchingDeclarationName, the only finding of run #15) |
 | 24 | Docs: AGENTS (no local-first advice, file-name rule, runner rules), DECISIONS and BUILD_REPORT (application id), known gap 19 |
 | 25 | PDF viewer: zoom buttons removed (the page counter stays) |
+| 26 | Settings screen: theme (device, light, dark), color scheme (3 light backgrounds), indigo dark theme, `PortoSelect`; Default button moved into Settings |

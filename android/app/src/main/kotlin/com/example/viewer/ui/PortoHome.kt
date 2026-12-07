@@ -41,7 +41,7 @@ fun PortoHome(
     history: List<HistoryEntry>,
     onOpenEntry: (HistoryEntry) -> Unit,
     onClearHistory: () -> Unit,
-    onDefault: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -53,12 +53,13 @@ fun PortoHome(
         ) {
             HomeIntro(history, onOpenEntry, onClearHistory, Modifier.weight(1f))
             PortoOutlinedButton(
-                onClick = onDefault,
+                onClick = onSettings,
                 modifier = Modifier
-                    .align(Alignment.End)
-                    .padding(horizontal = 24.dp),
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .heightIn(min = 52.dp),
             ) {
-                Text(stringResource(R.string.default_button))
+                Text(stringResource(R.string.settings_title))
             }
             PortoButton(
                 onClick = onOpen,

@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Settings screen (button above Open file): theme from a dropdown (device, light, dark) and color scheme (page
+  background of the light theme: White Sail `#FFFFFF`, Quiet Harbor `#8CB2F2`, Dockside Sunset `#FFDECC`). Every scheme
+  sets its own text, card and outline colors; `SchemeContrastTest` checks the contrast. New design-system control
+  `PortoSelect` (pill button plus card-shaped menu, no dialog).
+- The status and navigation bar icons follow the chosen theme.
 - `android/scripts/apk-doctor.sh`: a table in every debug and release run summary with the facts Android and Google
   check (application id, version, minSdk/targetSdk, debuggable, signature schemes, signer and its SHA-256, 16 KB
   alignment, permissions), and warnings for a placeholder application id.
@@ -48,6 +53,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Home screen: the Default button moved into Settings; a Settings button sits above Open file. The dark theme is now
+  Midnight Indigo (`#0B0D17`) with matching surfaces and text colors.
 - Documentation refreshed: README (formats, features, install and Play Protect notes, workflows), `android/README.md`,
   `docs/SIGNING.md` (debug key, versions, developer verification), `AGENTS.md`, `docs/PROJECT_INSTRUCTIONS.md`, store drafts
   (DOCX/ODT, share, icon, data safety note on the share button).

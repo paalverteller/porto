@@ -21,14 +21,14 @@ object Palette {
     }
 
     object Dark {
-        const val background = 0xFF131314.toInt()
-        const val surfaceContainer = 0xFF1E1F20.toInt()
-        const val surfaceContainerHigh = 0xFF282A2C.toInt()
-        const val surfaceContainerHighest = 0xFF333537.toInt()
-        const val onSurface = 0xFFE3E3E3.toInt()
-        const val onSurfaceVariant = 0xFFC4C7C5.toInt()
-        const val outline = 0xFF8E918F.toInt()
-        const val outlineVariant = 0xFF444746.toInt()
+        const val background = 0xFF0B0D17.toInt()
+        const val surfaceContainer = 0xFF151829.toInt()
+        const val surfaceContainerHigh = 0xFF1E2237.toInt()
+        const val surfaceContainerHighest = 0xFF282D47.toInt()
+        const val onSurface = 0xFFE4E6F1.toInt()
+        const val onSurfaceVariant = 0xFFB4B8CC.toInt()
+        const val outline = 0xFF8387A0.toInt()
+        const val outlineVariant = 0xFF3A3F5C.toInt()
         const val primary = 0xFFA8C7FA.toInt()
         const val onPrimary = 0xFF062E6F.toInt()
         const val primaryContainer = 0xFF0842A0.toInt()

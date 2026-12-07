@@ -61,4 +61,17 @@
     <string name="default_close">Закрыть</string>
     <string name="viewer_share">Поделиться</string>
     <string name="share_failed">Не удалось поделиться файлом</string>
+    <string name="settings_appearance">Оформление</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_system">Как на устройстве</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_scheme">Цветовая схема</string>
+    <string name="settings_scheme_hint">Цвет фона светлой темы. Тёмная тема всегда «%1$s».</string>
+    <string name="scheme_white_sail">Белый парус</string>
+    <string name="scheme_quiet_harbor">Тихая гавань</string>
+    <string name="scheme_dockside_sunset">Закат на причале</string>
+    <string name="scheme_midnight_indigo">Полночный индиго</string>
+    <string name="settings_default_title">Приложение по умолчанию</string>
+    <string name="settings_default_body">Открывайте файлы в Порто сразу, без выбора программы каждый раз.</string>
 </resources>

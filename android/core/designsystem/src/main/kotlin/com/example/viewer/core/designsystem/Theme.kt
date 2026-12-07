@@ -6,13 +6,16 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.example.viewer.core.model.Backdrop
 import com.example.viewer.core.model.Palette
+import com.example.viewer.core.model.SchemeColors
 
 private fun Color.Companion.from(argb: Int) = Color(argb)
 
@@ -21,20 +24,21 @@ private val Inter = FontFamily(
     Font(R.font.inter_medium, FontWeight.Medium),
 )
 
-private val LightColors = lightColorScheme(
-    background = Color.from(Palette.Light.background),
-    surface = Color.from(Palette.Light.background),
-    surfaceContainer = Color.from(Palette.Light.surfaceContainer),
-    surfaceContainerHigh = Color.from(Palette.Light.surfaceContainerHigh),
-    surfaceContainerHighest = Color.from(Palette.Light.surfaceContainerHighest),
-    onSurface = Color.from(Palette.Light.onSurface),
-    onSurfaceVariant = Color.from(Palette.Light.onSurfaceVariant),
-    outline = Color.from(Palette.Light.outline),
-    outlineVariant = Color.from(Palette.Light.outlineVariant),
-    primary = Color.from(Palette.Light.primary),
-    onPrimary = Color.from(Palette.Light.onPrimary),
-    primaryContainer = Color.from(Palette.Light.primaryContainer),
-    onPrimaryContainer = Color.from(Palette.Light.onPrimaryContainer),
+private fun lightScheme(c: SchemeColors) = lightColorScheme(
+    background = Color.from(c.background),
+    onBackground = Color.from(c.onSurface),
+    surface = Color.from(c.background),
+    surfaceContainer = Color.from(c.surfaceContainer),
+    surfaceContainerHigh = Color.from(c.surfaceContainerHigh),
+    surfaceContainerHighest = Color.from(c.surfaceContainerHighest),
+    onSurface = Color.from(c.onSurface),
+    onSurfaceVariant = Color.from(c.onSurfaceVariant),
+    outline = Color.from(c.outline),
+    outlineVariant = Color.from(c.outlineVariant),
+    primary = Color.from(c.primary),
+    onPrimary = Color.from(c.onPrimary),
+    primaryContainer = Color.from(c.primaryContainer),
+    onPrimaryContainer = Color.from(c.onPrimaryContainer),
     error = Color.from(Palette.Light.error),
     errorContainer = Color.from(Palette.Light.errorContainer),
     onError = Color.from(Palette.Light.onError),
@@ -42,6 +46,7 @@ private val LightColors = lightColorScheme(
 
 private val DarkColors = darkColorScheme(
     background = Color.from(Palette.Dark.background),
+    onBackground = Color.from(Palette.Dark.onSurface),
     surface = Color.from(Palette.Dark.background),
     surfaceContainer = Color.from(Palette.Dark.surfaceContainer),
     surfaceContainerHigh = Color.from(Palette.Dark.surfaceContainerHigh),
@@ -83,10 +88,17 @@ private val PortoType = Typography(
     labelSmall = TextStyle(fontFamily = Inter, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp),
 )
 
+// darkTheme is decided by the caller (settings: device, light or dark). backdrop is the page background of the light
+// theme; the dark theme has one fixed look.
 @Composable
-fun PortoTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun PortoTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    backdrop: Backdrop = Backdrop.WhiteSail,
+    content: @Composable () -> Unit,
+) {
+    val light = remember(backdrop) { lightScheme(backdrop.colors) }
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (darkTheme) DarkColors else light,
         typography = PortoType,
         content = content,
     )

@@ -31,6 +31,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.IntentCompat
+import android.graphics.Color
+import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.example.viewer.core.model.ThemeMode
+import com.example.viewer.ui.SettingsScreen
+import com.example.viewer.ui.SettingsViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.viewer.core.designsystem.PortoTheme
 import com.example.viewer.ui.DefaultAppDialog
@@ -45,6 +53,7 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val viewModel: ViewerViewModel by viewModels()
+    private val settingsViewModel: SettingsViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,8 +62,20 @@ class MainActivity : ComponentActivity() {
             readIncoming(intent)?.let(viewModel::open)
         }
         setContent {
-            PortoTheme {
-                PortoRoot(viewModel)
+            val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+            val dark = when (settings.themeMode) {
+                ThemeMode.System -> isSystemInDarkTheme()
+                ThemeMode.Light -> false
+                ThemeMode.Dark -> true
+            }
+            // The status and navigation bar icons follow the chosen theme, not only the phone's.
+            DisposableEffect(dark) {
+                val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+                onDispose { }
+            }
+            PortoTheme(darkTheme = dark, backdrop = settings.backdrop) {
+                PortoRoot(viewModel, settingsViewModel)
             }
         }
     }
@@ -76,9 +97,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun PortoRoot(viewModel: ViewerViewModel) {
+private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
         viewModel.shareEvents.collect { event ->
@@ -90,23 +112,35 @@ private fun PortoRoot(viewModel: ViewerViewModel) {
         }
     }
     var showDefault by remember { mutableStateOf(false) }
+    var page by rememberSaveable { mutableStateOf(Page.Home) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.open(uri)
     }
     BackHandler(enabled = state != ViewerState.Idle) { viewModel.close() }
+    BackHandler(enabled = page == Page.Settings && state == ViewerState.Idle) { page = Page.Home }
+    LaunchedEffect(state) { if (state != ViewerState.Idle) page = Page.Home }
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Box(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxSize().padding(padding)) {
-                if (state == ViewerState.Idle) {
-                    PortoHome(
-                        onOpen = { picker.launch(arrayOf("*/*")) },
-                        history = history,
-                        onOpenEntry = { entry -> viewModel.open(Uri.parse(entry.uri)) },
-                        onClearHistory = viewModel::clearHistory,
-                        onDefault = { showDefault = true },
-                    )
-                } else {
+                if (state != ViewerState.Idle) {
                     ViewerScreen(state = state, onBack = viewModel::close, onShare = viewModel::share)
+                } else {
+                    when (page) {
+                        Page.Home -> PortoHome(
+                            onOpen = { picker.launch(arrayOf("*/*")) },
+                            history = history,
+                            onOpenEntry = { entry -> viewModel.open(Uri.parse(entry.uri)) },
+                            onClearHistory = viewModel::clearHistory,
+                            onSettings = { page = Page.Settings },
+                        )
+                        Page.Settings -> SettingsScreen(
+                            settings = settings,
+                            onThemeMode = settingsViewModel::setThemeMode,
+                            onBackdrop = settingsViewModel::setBackdrop,
+                            onDefault = { showDefault = true },
+                            onBack = { page = Page.Home },
+                        )
+                    }
                 }
             }
             StatusBarScrim(Modifier.align(Alignment.TopStart))
@@ -114,6 +148,8 @@ private fun PortoRoot(viewModel: ViewerViewModel) {
     }
     if (showDefault) DefaultAppDialog(onDismiss = { showDefault = false })
 }
+
+private enum class Page { Home, Settings }
 
 // An opaque strip over the status bar, drawn last: nothing from the screen can show behind the clock and icons.
 @Composable

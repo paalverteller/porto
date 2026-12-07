@@ -17,8 +17,9 @@ the real engines are being wired in.
 - Opens files from the file picker or from any app's "open with" (also "send to"); the last 10 files are on the home screen.
 - **Share** button in the top bar (it hides with the bar while you scroll): sends a copy of the open file through
   Android's share sheet. Porto adds no permission for this.
-- "Set as default" guides you through Android's own "open with / Always" window.
-- Dark theme follows the system.
+- **Settings** (button above Open file): theme from a dropdown (device, light, dark), color scheme (page background of the
+  light theme: White Sail, Quiet Harbor, Dockside Sunset), and "Set as default", which guides you through Android's own
+  "open with / Always" window. The dark theme is Midnight Indigo.
 
 ## Install
 
