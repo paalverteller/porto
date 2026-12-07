@@ -79,4 +79,11 @@
     <string name="scheme_midnight_indigo">Полночный индиго</string>
     <string name="settings_default_title">Приложение по умолчанию</string>
     <string name="settings_default_body">Открывайте файлы в Порто сразу, без выбора программы каждый раз.</string>
+    <string name="clean_title">Хранилище</string>
+    <string name="clean_body">Удаляет временные файлы Порто и забытые копии. Файлы из «Недавних» и подписанные копии не трогаем.</string>
+    <string name="clean_button">Почистить</string>
+    <string name="clean_running">Чистим…</string>
+    <string name="clean_done">Освобождено</string>
+    <string name="clean_nothing">Уже чисто</string>
+    <string name="clean_again">Почистить ещё раз</string>
 </resources>

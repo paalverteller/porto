@@ -101,6 +101,7 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
     val state by viewModel.state.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val cleanState by settingsViewModel.cleanState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
         viewModel.shareEvents.collect { event ->
@@ -136,9 +137,12 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
                         )
                         Page.Settings -> SettingsScreen(
                             settings = settings,
+                            cleanState = cleanState,
                             onThemeMode = settingsViewModel::setThemeMode,
                             onBackdrop = settingsViewModel::setBackdrop,
                             onDefault = { page = Page.Default },
+                            onClean = settingsViewModel::clean,
+                            onLeave = settingsViewModel::leaveSettings,
                             onBack = { page = Page.Home },
                         )
                         Page.Default -> DefaultAppScreen(onBack = { page = Page.Settings })

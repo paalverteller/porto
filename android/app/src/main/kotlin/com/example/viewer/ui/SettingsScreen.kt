@@ -17,6 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,12 +36,17 @@ import com.example.viewer.core.model.ThemeMode
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
+    cleanState: CleanState,
     onThemeMode: (ThemeMode) -> Unit,
     onBackdrop: (Backdrop) -> Unit,
     onDefault: () -> Unit,
+    onClean: () -> Unit,
+    onLeave: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // The result of the last cleaning is not kept when the page is left.
+    DisposableEffect(Unit) { onDispose(onLeave) }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
             SettingsHeader(onBack)
@@ -65,6 +71,9 @@ fun SettingsScreen(
                     PortoOutlinedButton(onClick = onDefault, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.default_button))
                     }
+                }
+                SettingsSection(stringResource(R.string.clean_title)) {
+                    CleanSection(cleanState, onClean)
                 }
             }
         }
@@ -128,6 +137,7 @@ private fun BackdropRow(backdrop: Backdrop, onChange: (Backdrop) -> Unit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
+
 
 private fun ThemeMode.nameRes(): Int = when (this) {
     ThemeMode.System -> R.string.settings_theme_system

@@ -21,7 +21,8 @@ the real engines are being wired in.
   Android's share sheet. Porto adds no permission for this.
 - **Settings** (button above Open file): theme from a dropdown (device, light, dark), color scheme (page background of the
   light theme: White Sail, Quiet Harbor, Dockside Sunset, Porto Rooftops), and "Set as default", which guides you through Android's own
-  "open with / Always" window. The dark theme is Midnight Indigo.
+  "open with / Always" window, and **Clean up**, which removes Porto's own temporary files and forgotten copies (it cannot
+  clean other apps or the system: Android does not allow that). The dark theme is Midnight Indigo.
 
 ## Install
 

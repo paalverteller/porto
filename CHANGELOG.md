@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Settings > Storage > Clean up: deletes Porto's cache (share copies, PDF and office work files, reports) and copies in
+  `Documents/Porto-files` that no Recent entry uses. Recent files and signed copies are kept. While it runs a row of bars
+  pulses; the freed size then counts up. It cannot touch other apps or the system.
 - Color scheme Porto Rooftops (terracotta page background `#E2A58B`, dark brown text, brick-red accent). The contrast of
   every pair is checked by `SchemeContrastTest`.
 - Porto-files: every opened file is copied into the app-private folder `Porto-files` (`PortoFiles.kt`, up to 100 MB per

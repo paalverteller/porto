@@ -79,4 +79,11 @@
     <string name="scheme_midnight_indigo">Midnight Indigo</string>
     <string name="settings_default_title">Default app</string>
     <string name="settings_default_body">Open files in Porto right away, without picking an app each time.</string>
+    <string name="clean_title">Storage</string>
+    <string name="clean_body">Removes temporary files and forgotten copies that Porto left behind. Files in Recent and signed copies are not touched.</string>
+    <string name="clean_button">Clean up</string>
+    <string name="clean_running">Cleaning…</string>
+    <string name="clean_done">Freed</string>
+    <string name="clean_nothing">Already clean</string>
+    <string name="clean_again">Clean again</string>
 </resources>
