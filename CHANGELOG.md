@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Settings > Signature: draw a signature with a finger on a white pad; it is saved as a transparent PNG in the app-private
+  storage (`filesDir/signature.png`) and can be changed or deleted. It is a picture of a signature, not a digital signature.
 - Settings > Storage > Clean up: deletes Porto's cache (share copies, PDF and office work files, reports) and copies in
   `Documents/Porto-files` that no Recent entry uses. Recent files and signed copies are kept. While it runs a row of bars
   pulses; the freed size then counts up. It cannot touch other apps or the system.

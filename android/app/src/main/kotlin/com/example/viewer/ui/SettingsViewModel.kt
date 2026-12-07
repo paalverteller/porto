@@ -1,5 +1,7 @@
 package com.example.viewer.ui
 
+import android.graphics.Bitmap
+import android.graphics.PointF
 import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,13 +22,18 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val store: SettingsStore,
     private val cleaner: StorageCleaner,
+    private val signatureStore: SignatureStore,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) : ViewModel() {
     val settings: StateFlow<AppSettings> = store.settings
+    val signature: StateFlow<Bitmap?> = signatureStore.signature
 
     private val cleanMutable = MutableStateFlow<CleanState>(CleanState.Idle)
     val cleanState: StateFlow<CleanState> = cleanMutable.asStateFlow()
 
+    init {
+        viewModelScope.launch { withContext(io) { signatureStore.refresh() } }
+    }
 
     fun setThemeMode(mode: ThemeMode) = store.setThemeMode(mode)
 
@@ -50,6 +57,13 @@ class SettingsViewModel @Inject constructor(
         if (cleanMutable.value is CleanState.Done) cleanMutable.value = CleanState.Idle
     }
 
+    fun saveSignature(strokes: List<List<PointF>>) {
+        viewModelScope.launch { withContext(io) { signatureStore.save(strokes) } }
+    }
+
+    fun deleteSignature() {
+        viewModelScope.launch { withContext(io) { signatureStore.delete() } }
+    }
 
     private companion object {
         const val MIN_SHOWN_MS = 1200L

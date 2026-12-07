@@ -39,6 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import com.example.viewer.core.model.ThemeMode
 import com.example.viewer.ui.SettingsScreen
 import com.example.viewer.ui.SettingsViewModel
+import com.example.viewer.ui.SignatureScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.viewer.core.designsystem.PortoTheme
 import com.example.viewer.ui.DefaultAppScreen
@@ -102,6 +103,7 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
     val history by viewModel.history.collectAsStateWithLifecycle()
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val cleanState by settingsViewModel.cleanState.collectAsStateWithLifecycle()
+    val signature by settingsViewModel.signature.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LaunchedEffect(viewModel) {
         viewModel.shareEvents.collect { event ->
@@ -118,7 +120,7 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
     }
     BackHandler(enabled = state != ViewerState.Idle) { viewModel.close() }
     BackHandler(enabled = page != Page.Home && state == ViewerState.Idle) {
-        page = if (page == Page.Default) Page.Settings else Page.Home
+        page = if (page == Page.Default || page == Page.Signature) Page.Settings else Page.Home
     }
     LaunchedEffect(state) { if (state != ViewerState.Idle) page = Page.Home }
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
@@ -138,14 +140,22 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
                         Page.Settings -> SettingsScreen(
                             settings = settings,
                             cleanState = cleanState,
+                            signature = signature,
                             onThemeMode = settingsViewModel::setThemeMode,
                             onBackdrop = settingsViewModel::setBackdrop,
                             onDefault = { page = Page.Default },
+                            onSignature = { page = Page.Signature },
                             onClean = settingsViewModel::clean,
                             onLeave = settingsViewModel::leaveSettings,
                             onBack = { page = Page.Home },
                         )
                         Page.Default -> DefaultAppScreen(onBack = { page = Page.Settings })
+                        Page.Signature -> SignatureScreen(
+                            hasSaved = signature != null,
+                            onSave = settingsViewModel::saveSignature,
+                            onDelete = settingsViewModel::deleteSignature,
+                            onBack = { page = Page.Settings },
+                        )
                     }
                 }
             }
@@ -154,7 +164,7 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
     }
 }
 
-private enum class Page { Home, Settings, Default }
+private enum class Page { Home, Settings, Default, Signature }
 
 // An opaque strip over the status bar, drawn last: nothing from the screen can show behind the clock and icons.
 @Composable

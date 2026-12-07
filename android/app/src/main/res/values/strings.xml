@@ -86,4 +86,16 @@
     <string name="clean_done">Освобождено</string>
     <string name="clean_nothing">Уже чисто</string>
     <string name="clean_again">Почистить ещё раз</string>
+    <string name="settings_signature_title">Подпись</string>
+    <string name="settings_signature_none">Подписи пока нет. Нарисуйте её один раз и подписывайте PDF одним жестом.</string>
+    <string name="settings_signature_have">Подпись сохранена. Она хранится только на этом телефоне.</string>
+    <string name="signature_draw">Нарисовать подпись</string>
+    <string name="signature_edit">Изменить подпись</string>
+    <string name="signature_preview">Ваша подпись</string>
+    <string name="signature_title">Подпись</string>
+    <string name="signature_hint">Распишитесь пальцем в белой рамке. Подпись сохранится на прозрачном фоне.</string>
+    <string name="signature_placeholder">Распишитесь здесь</string>
+    <string name="signature_clear">Очистить</string>
+    <string name="signature_save">Сохранить</string>
+    <string name="signature_delete">Удалить подпись</string>
 </resources>

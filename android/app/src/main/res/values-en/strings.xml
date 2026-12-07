@@ -86,4 +86,16 @@
     <string name="clean_done">Freed</string>
     <string name="clean_nothing">Already clean</string>
     <string name="clean_again">Clean again</string>
+    <string name="settings_signature_title">Signature</string>
+    <string name="settings_signature_none">No signature yet. Draw it once and sign PDFs with one gesture.</string>
+    <string name="settings_signature_have">Signature saved. It stays on this phone only.</string>
+    <string name="signature_draw">Draw signature</string>
+    <string name="signature_edit">Change signature</string>
+    <string name="signature_preview">Your signature</string>
+    <string name="signature_title">Signature</string>
+    <string name="signature_hint">Sign with your finger in the white box. The signature is saved on a transparent background.</string>
+    <string name="signature_placeholder">Sign here</string>
+    <string name="signature_clear">Clear</string>
+    <string name="signature_save">Save</string>
+    <string name="signature_delete">Delete signature</string>
 </resources>

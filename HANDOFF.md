@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 31 applied. **Next patch number: 32.**
+State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 32 applied. **Next patch number: 33.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -254,3 +254,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 29 | Fourth color scheme: Porto Rooftops (terracotta) |
 | 30 | Porto-files is now the public folder `Documents/Porto-files` (MediaStore, visible in file managers) |
 | 31 | Settings: Clean button (cache and forgotten copies) with a progress animation and a counting result |
+| 32 | Settings: draw and store a signature (transparent PNG, app-private); signature page |

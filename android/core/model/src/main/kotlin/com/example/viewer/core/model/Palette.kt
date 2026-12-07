@@ -1,6 +1,9 @@
 package com.example.viewer.core.model
 
 object Palette {
+    // Ink of the saved signature: dark blue, readable on a white PDF page.
+    const val signatureInk = 0xFF14213D.toInt()
+
     object Light {
         const val background = 0xFFFFFFFF.toInt()
         const val surfaceContainer = 0xFFF0F4F9.toInt()
