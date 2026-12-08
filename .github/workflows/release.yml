@@ -1,8 +1,10 @@
-# porto-patch: 21
+# porto-patch: 37
 name: Android release
 
 # Manual only: Actions tab > "Android release" > Run workflow > enter the version.
 # Creates the tag v<version> and a GitHub Release with the signed APK, its SHA-256 and release notes.
+# Independent of the debug workflow: it builds and tests the release itself and never waits for, needs or reuses a
+# debug run or a debug APK. Start it whenever you like.
 # Needs the repository secrets PORTO_KEYSTORE_B64, PORTO_KEYSTORE_PASSWORD, PORTO_KEY_ALIAS, PORTO_KEY_PASSWORD
 # (see docs/SIGNING.md). Run it from the default branch.
 #
@@ -61,7 +63,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0          # tags and history, for the version checks and the release notes
           persist-credentials: false
@@ -154,7 +156,7 @@ jobs:
           } > "$RUNNER_TEMP/release-notes.md"
           cat "$RUNNER_TEMP/release-notes.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: porto-release-${{ env.NAME }}
           path: android/dist/*

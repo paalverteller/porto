@@ -1,4 +1,4 @@
-# porto-patch: 21
+# porto-patch: 37
 name: Set up Android build
 description: JDK 21, the runner's Android SDK with the packages Porto needs, and Gradle with caching.
 
@@ -11,7 +11,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-java@v5
+    - uses: actions/setup-java@v6
       with:
         distribution: temurin
         java-version: "21"

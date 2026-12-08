@@ -72,6 +72,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Workflows: `checkout@v7`, `setup-java@v6`, `upload-artifact@v7` (`setup-gradle@v6` with the `basic` cache and
+  `attest-build-provenance@v4` stay). `release.yml` is stated to be independent of `debug.yml`; the patch checks that it has no
+  `needs`, `workflow_run` or debug build.
 - Porto-files is now the public folder `Documents/Porto-files` (MediaStore, no permission) instead of app-private
   storage, so the copies are visible in file managers. Other apps with storage access can read it.
 - Set-as-default flow is a full page in the design-system style (cards, pill buttons, status titles) reached from

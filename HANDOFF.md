@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 36 applied. **Next patch number: 37.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 37 applied. **Next patch number: 38.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -222,6 +222,14 @@ the release notes in the Android Developer Console once the id and key are final
     damaged). `nav`, `svg`, `math`, `script`, `style` and images are skipped. Limits: 8 MB per chapter, 120 MB total.
     Test with an EPUB 2 and an EPUB 3 book, one with a table, one with a footnote chapter. A reading position,
     a table of contents and images need the real engine (`EpubBlocks.kt`, known gap 1).
+25. **CI (patch 37), UNVERIFIED until a run; supersedes the version list in item 17.** Checked 2026-12-07 on the actions'
+    release pages and READMEs (through search excerpts, not every full release page): `actions/checkout` v7 (v7.0.0 of
+    2026-06-18; new: refuses fork-PR checkouts under `pull_request_target`/`workflow_run`, ESM; no effect on manual runs),
+    `actions/setup-java` v6 (README names it the latest stable; ESM, checksum checks), `actions/upload-artifact` v7 (Node 24,
+    ESM, optional single-file upload, default unchanged), `gradle/actions/setup-gradle` v6 (still the current major;
+    `cache-provider: basic` kept), `actions/attest-build-provenance` v4 (now a wrapper over `actions/attest`; kept, `actions/attest`
+    is the new-work recommendation). `release.yml` had no link to the debug build before this patch either: no `needs`, no
+    `workflow_run`, no debug APK; the patch only records that and checks it. Both workflows stay manual-only.
 
 ## Next steps, in order
 
@@ -282,3 +290,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 34 | Fix: signature pad crash (`List is empty` in `SignatureScreen.kt`), no new logging |
 | 35 | Home screen: My Files button (`MyFiles.kt`, `PickFromPortoFolder.kt`) |
 | 36 | EPUB opens in the interim viewer (`EpubReader.kt`, `XhtmlReader.kt`, shared `DocBuilder`) |
+| 37 | CI: checkout 7, setup-java 6, upload-artifact 7; release.yml checked to be independent of the debug build |
