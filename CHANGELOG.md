@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- EPUB books open inside Porto: the chapters of the reading order as text (headings, paragraphs, bold and italic,
+  lists, tables as plain cells). No images, cover, table of contents or styles yet; DRM-protected books show nothing.
+  Before, EPUB files were handed to another app.
 - Home screen: a "My Files" button (above "Open file") opens the folder `Documents/Porto-files` in the phone's file
   manager, where every opened file and every signed copy is kept. If no file manager can show a folder, the system
   file picker opens inside that folder instead. The label is translated (RU and EN).

@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 35 applied. **Next patch number: 36.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 36 applied. **Next patch number: 37.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -215,6 +215,13 @@ the release notes in the Android Developer Console once the id and key are final
     intent: check one Pixel-like and one Samsung phone. **Known flaw:** a file opened from that folder reaches Porto with
     an address that `PortoFiles.isOwned` does not recognise, so it is copied again (a second copy with a number in the
     name; Clean removes unused copies). Fix later by recognising `primary:Documents/Porto-files/...` ids.
+24. **EPUB (patch 36), UNVERIFIED: not compiled, no real book tried.** `OfficeReader` sends a zip with
+    `META-INF/container.xml` to `EpubReader`: OPF spine order, each XHTML chapter through `XhtmlReader` (platform
+    `XmlPullParser`). The DOCTYPE is cut out and about 35 HTML entity names are mapped to numbers (the platform parser
+    cannot load the XHTML DTD); other names are dropped. Chapters must be UTF-8 (UTF-16 chapters are skipped as
+    damaged). `nav`, `svg`, `math`, `script`, `style` and images are skipped. Limits: 8 MB per chapter, 120 MB total.
+    Test with an EPUB 2 and an EPUB 3 book, one with a table, one with a footnote chapter. A reading position,
+    a table of contents and images need the real engine (`EpubBlocks.kt`, known gap 1).
 
 ## Next steps, in order
 
@@ -274,3 +281,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 33 | PDF viewer: sign a PDF (pen button, drag and resize the signature, confirm, save a signed copy) |
 | 34 | Fix: signature pad crash (`List is empty` in `SignatureScreen.kt`), no new logging |
 | 35 | Home screen: My Files button (`MyFiles.kt`, `PickFromPortoFolder.kt`) |
+| 36 | EPUB opens in the interim viewer (`EpubReader.kt`, `XhtmlReader.kt`, shared `DocBuilder`) |

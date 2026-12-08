@@ -32,6 +32,7 @@ private const val BUFFER_BYTES = 8192
 internal val OFFICE_MIMES = setOf(
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "application/vnd.oasis.opendocument.text",
+    "application/epub+zip",
 )
 
 /**
@@ -54,6 +55,7 @@ object OfficeReader {
             val styles = zip.getEntry("word/styles.xml")?.let { readPart(zip, it) }
             return DocxReader(docxStyles(styles)).read(readPart(zip, docx))
         }
+        if (zip.getEntry("META-INF/container.xml") != null) return EpubReader.read(zip)
         val odt = zip.getEntry("content.xml") ?: throw IOException("Not a DOCX or ODT file")
         return OdtReader().read(readPart(zip, odt))
     }

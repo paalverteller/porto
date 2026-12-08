@@ -193,7 +193,7 @@ class ViewerViewModel @Inject constructor(
     }
 
     private fun isOffice(ext: String, mime: String?): Boolean =
-        ext == "docx" || ext == "odt" || (mime != null && mime in OFFICE_MIMES)
+        ext == "docx" || ext == "odt" || ext == "epub" || (mime != null && mime in OFFICE_MIMES)
 
     // The zip reader needs a file; the copy is deleted as soon as the text has been extracted.
     private fun openOffice(uri: Uri, name: String): ViewerState {
