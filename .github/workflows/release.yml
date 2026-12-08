@@ -8,16 +8,29 @@ name: Android release
 # Needs the repository secrets PORTO_KEYSTORE_B64, PORTO_KEYSTORE_PASSWORD, PORTO_KEY_ALIAS, PORTO_KEY_PASSWORD
 # (see docs/SIGNING.md). Run it from the default branch.
 #
-# Version: 1.2.3, or 1.2.3-alpha|beta|rc[.N]. The version code is derived from it (android/scripts/release-version.sh),
+# Version: leave it empty and the next one is chosen from the latest tag (input bump, default patch:
+# 0.9.1-beta > 0.9.2-beta). Or type it: 1.2.3, or 1.2.3-alpha|beta|rc[.N]. The version code is derived from it (android/scripts/release-version.sh),
 # so the same version always has the same code and a new release always has a higher one.
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version without the leading v: 0.9.1-beta, 1.0.0-rc.1, 1.0.0"
-        required: true
+        description: "Leave empty for the next version automatically. Or type it without the leading v: 0.9.1-beta, 1.0.0-rc.1, 1.0.0"
+        required: false
         type: string
+      bump:
+        description: "Only when version is empty: what to raise. patch 0.9.1-beta > 0.9.2-beta; minor; major; beta 0.9.1-beta.2; rc; stable 0.9.1"
+        required: false
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - beta
+          - rc
+          - stable
+        default: patch
       notes:
         description: "Extra text at the top of the release notes (optional)"
         required: false
@@ -74,8 +87,13 @@ jobs:
       - name: Resolve version
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_BUMP: ${{ inputs.bump }}
         run: |
           NAME="${INPUT_VERSION#v}"
+          if [ -z "$NAME" ]; then
+            NAME="$(bash scripts/release-version.sh next "${INPUT_BUMP:-patch}")"
+            echo "No version given: automatic version $NAME (bump: ${INPUT_BUMP:-patch})"
+          fi
           CODE="$(bash scripts/release-version.sh check "$NAME")" || { echo "::error::$(bash scripts/release-version.sh check "$NAME" 2>&1 | tail -n1)"; exit 1; }
           rc=0; APP_ID="$(bash scripts/release-version.sh app-id)" || rc=$?
           if [ "$rc" = 3 ]; then

@@ -30,31 +30,8 @@ latest() {
   return 0
 }
 
-# next <bump> <current version>
-next() {
-  local bump="$1" cur="$2"
-  [[ "$cur" =~ $RE ]] || die "cannot read version '$cur'"
-  local major="${BASH_REMATCH[1]}" minor="${BASH_REMATCH[2]}" patch="${BASH_REMATCH[3]}"
-  local label="${BASH_REMATCH[5]:-}" n="${BASH_REMATCH[7]:-1}"
-  local suffix=""
-  if [ -n "$label" ]; then suffix="-$label"; fi
-  case "$bump" in
-    patch) echo "$major.$minor.$((patch + 1))$suffix" ;;
-    minor) echo "$major.$((minor + 1)).0$suffix" ;;
-    major) echo "$((major + 1)).0.0$suffix" ;;
-    alpha|beta|rc)
-      if [ "$label" = "$bump" ]; then
-        echo "$major.$minor.$patch-$bump.$((n + 1))"
-      elif [ -z "$label" ]; then
-        echo "$major.$minor.$((patch + 1))-$bump"
-      else
-        echo "$major.$minor.$patch-$bump"
-      fi ;;
-    stable)
-      if [ -n "$label" ]; then echo "$major.$minor.$patch"; else echo "$major.$minor.$((patch + 1))"; fi ;;
-    *) die "unknown bump '$bump'" ;;
-  esac
-}
+# The next version comes from android/scripts/release-version.sh, the rule the release workflow uses too.
+next() { bash "$VER" next "$1"; }
 
 ARG=""
 DRY=false

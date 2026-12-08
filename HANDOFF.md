@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 39 applied. **Next patch number: 40.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 40 applied. **Next patch number: 41.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -101,7 +101,8 @@ in `~/android-sdk`, outside the repo, and is never committed.
 
 ## Releasing (when CI is green and signing is set up)
 
-GitHub > Actions > **Android release** > Run workflow > version, for example `0.9.1-beta`.
+GitHub > Actions > **Android release** > Run workflow. Leave **version** empty: the next version is chosen from the
+latest tag (**bump**, default `patch`: `0.9.1-beta` > `0.9.2-beta`). Or type a version, for example `0.9.1-beta`.
 Or from Codespaces: `bash tools/release.sh` (latest tag and the next versions), `bash tools/release.sh beta --dry-run`,
 `bash tools/release.sh beta`. It checks the version, needs a clean pushed `main` and the GitHub CLI `gh`.
 It creates tag `v0.9.1-beta` and a Release with `porto-0.9.1-beta.apk`, its `.sha256`, and a table with the package
@@ -234,6 +235,9 @@ the release notes in the Android Developer Console once the id and key are final
 26. **Release helper (patch 38), UNVERIFIED on a real run.** `tools/release.sh` never creates a tag itself: the manual
     release workflow does. Without `gh` it prints the version to type into Actions. Codespaces may need `gh auth login`
     if the built-in token cannot start workflows. The version in `gradle.properties` (`0.9.0-beta`) is only for local builds.
+27. **Automatic version (patch 40), UNVERIFIED on a run.** `Resolve version` calls `release-version.sh next <bump>` when the
+    input is empty, then the normal `check` (tag unused, code higher than every tag). Two runs started at once could
+    pick the same version; the `release` concurrency group queues them and the second fails at the tag check.
 
 ## Next steps, in order
 
@@ -297,3 +301,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 37 | CI: checkout 7, setup-java 6, upload-artifact 7; release.yml checked to be independent of the debug build |
 | 38 | `tools/release.sh` (next version, checks, starts the release workflow) |
 | 39 | Fix: detekt `ComplexCondition` in `EpubReader.kt` (patches 34 to 36 compile; the debug APK built) |
+| 40 | Release: empty `version` = automatic next version (`release-version.sh next`, `bump` input) |

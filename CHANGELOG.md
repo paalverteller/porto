@@ -75,6 +75,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Release workflow: the `version` field may be empty; the next version is then chosen from the highest `v*` tag by the
+  new `bump` input (default `patch`: 0.9.1-beta -> 0.9.2-beta; also minor, major, beta, rc, stable). An exact version still
+  works. New `release-version.sh next [bump]`; `tools/release.sh` uses it.
 - Workflows: `checkout@v7`, `setup-java@v6`, `upload-artifact@v7` (`setup-gradle@v6` with the `basic` cache and
   `attest-build-provenance@v4` stay). `release.yml` is stated to be independent of `debug.yml`; the patch checks that it has no
   `needs`, `workflow_run` or debug build.
