@@ -1,4 +1,4 @@
-# porto-patch: 37
+# porto-patch: 41
 name: Android release
 
 # Manual only: Actions tab > "Android release" > Run workflow > enter the version.
@@ -94,7 +94,7 @@ jobs:
             NAME="$(bash scripts/release-version.sh next "${INPUT_BUMP:-patch}")"
             echo "No version given: automatic version $NAME (bump: ${INPUT_BUMP:-patch})"
           fi
-          CODE="$(bash scripts/release-version.sh check "$NAME")" || { echo "::error::$(bash scripts/release-version.sh check "$NAME" 2>&1 | tail -n1)"; exit 1; }
+          if ! CODE="$(bash scripts/release-version.sh check "$NAME" 2>&1)"; then echo "::error::$CODE"; exit 1; fi
           rc=0; APP_ID="$(bash scripts/release-version.sh app-id)" || rc=$?
           if [ "$rc" = 3 ]; then
             if [[ "$NAME" == *-* ]]; then

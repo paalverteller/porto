@@ -1,18 +1,13 @@
-# porto-patch: 37
+# porto-patch: 41
 name: Android debug
 
 # Manual only: Actions tab > "Android debug" > Run workflow.
-# Builds the debug APK (and, by default, runs unit tests, lint, detekt and the gates).
+# Builds the debug APK; a second job runs the unit tests, lint, detekt and the gates.
 # Optional secret PORTO_DEBUG_KEYSTORE_B64 (android/scripts/make-debug-keystore.sh) gives every debug APK the same
 # signing key, so a new build installs over the old one and the fingerprint never changes.
 
 on:
   workflow_dispatch:
-    inputs:
-      run_checks:
-        description: "Also run unit tests, lint, detekt and the gates"
-        type: boolean
-        default: true
 
 concurrency:
   group: debug-${{ github.ref }}
@@ -50,17 +45,8 @@ jobs:
           if [ -n "$DEBUG_KEYSTORE_B64" ]; then
             mkdir -p "$HOME/.android"
             echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
-            echo "Signing with the stable debug key from PORTO_DEBUG_KEYSTORE_B64."
           else
-            echo "::warning::PORTO_DEBUG_KEYSTORE_B64 is not set. This APK is signed with a throw-away key that changes on every run: it cannot update the previous install and Google cannot recognise it. Run android/scripts/make-debug-keystore.sh once."
-          fi
-
-      - name: Application id
-        run: |
-          rc=0; ID="$(bash scripts/release-version.sh app-id)" || rc=$?
-          echo "Application id: $ID (debug builds add .debug)"
-          if [ "$rc" = 3 ]; then
-            echo "::warning::Application id '$ID' is a placeholder. Set porto.applicationId in android/gradle.properties and register it with Google; unregistered ids can be blocked on devices where developer verification is on."
+            echo "::warning::PORTO_DEBUG_KEYSTORE_B64 is not set: this APK gets a throw-away key and cannot update the previous install (android/scripts/make-debug-keystore.sh)."
           fi
 
       - name: Build debug APK
@@ -84,18 +70,15 @@ jobs:
       - name: APK facts
         run: bash scripts/apk-doctor.sh "$(ls app/build/outputs/apk/debug/*.apk | head -n1)"
 
-      - name: Short commit id
-        run: echo "SHORT_SHA=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v7
         with:
-          name: porto-debug-${{ github.run_number }}-${{ env.SHORT_SHA }}
+          name: porto-debug-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
 
   checks:
     name: Tests, lint, gates
-    if: ${{ inputs.run_checks }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

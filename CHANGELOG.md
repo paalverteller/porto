@@ -75,6 +75,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Workflows simplified, nothing dropped from the checks: `debug.yml` has no `run_checks` input (the checks job always runs),
+  no separate application-id step (`apk-doctor` already reports a placeholder id) and no commit id in the artifact name;
+  `release.yml` checks the version once instead of twice.
 - Release workflow: the `version` field may be empty; the next version is then chosen from the highest `v*` tag by the
   new `bump` input (default `patch`: 0.9.1-beta -> 0.9.2-beta; also minor, major, beta, rc, stable). An exact version still
   works. New `release-version.sh next [bump]`; `tools/release.sh` uses it.

@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 40 applied. **Next patch number: 41.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 41 applied. **Next patch number: 42.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -302,3 +302,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 38 | `tools/release.sh` (next version, checks, starts the release workflow) |
 | 39 | Fix: detekt `ComplexCondition` in `EpubReader.kt` (patches 34 to 36 compile; the debug APK built) |
 | 40 | Release: empty `version` = automatic next version (`release-version.sh next`, `bump` input) |
+| 41 | CI: simpler `debug.yml` (no `run_checks`, no id step) and `release.yml` (one version check) |
