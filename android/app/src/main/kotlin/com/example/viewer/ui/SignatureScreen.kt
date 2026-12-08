@@ -115,11 +115,19 @@ private fun Pad(strokes: List<List<Offset>>, onChange: (List<List<Offset>>) -> U
             }
             Canvas(
                 Modifier.fillMaxSize().pointerInput(Unit) {
+                    // The stroke being drawn is kept here, not read back from `latest`: the first drag event
+                    // arrives before the screen has been redrawn with the new stroke, so `latest` was still empty
+                    // and `latest.last()` threw "List is empty" (crash report, patch 34).
+                    var live = emptyList<List<Offset>>()
                     detectDragGestures(
-                        onDragStart = { start -> onChange(latest + listOf(listOf(start))) },
+                        onDragStart = { start ->
+                            live = latest + listOf(listOf(start))
+                            onChange(live)
+                        },
                         onDrag = { change, _ ->
                             change.consume()
-                            onChange(latest.dropLast(1) + listOf(latest.last() + change.position))
+                            live = extendLastStroke(live, change.position)
+                            onChange(live)
                         },
                     )
                 },
@@ -133,6 +141,10 @@ private fun Pad(strokes: List<List<Offset>>, onChange: (List<List<Offset>>) -> U
         }
     }
 }
+
+// Adds [point] to the stroke in progress; starts one when there is none, so a stray event can never crash the pad.
+private fun extendLastStroke(strokes: List<List<Offset>>, point: Offset): List<List<Offset>> =
+    if (strokes.isEmpty()) listOf(listOf(point)) else strokes.dropLast(1) + listOf(strokes.last() + point)
 
 @Composable
 private fun SignatureActions(

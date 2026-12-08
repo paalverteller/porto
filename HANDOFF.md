@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-05. Version `0.9.0-beta`. Patches 1 to 33 applied. **Next patch number: 34.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 34 applied. **Next patch number: 35.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -206,6 +206,9 @@ the release notes in the Android Developer Console once the id and key are final
     route, **UNVERIFIED**: `androidx.pdf` (already in `engine:pdf`, 1.0.0-beta01) has `EditablePdfDocument.applyEdits` with a
     `StampAnnotation` and `createWriteHandle()`, which would keep the text; the API is experimental and needs the PDF
     sandbox service, so it must be tried on a real device first. Limits: 300 pages, 100 MB.
+22. **Signature crash (patch 34), UNVERIFIED until a device test.** Cause from the pasted stack trace: `latest.last()` in
+    the drag handler ran before Compose had redrawn with the new stroke. The fix keeps the stroke locally and cannot
+    throw on an empty list. No logging system was added: the trace named the line. Not compiled, not tried on a phone.
 
 ## Next steps, in order
 
@@ -263,3 +266,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 31 | Settings: Clean button (cache and forgotten copies) with a progress animation and a counting result |
 | 32 | Settings: draw and store a signature (transparent PNG, app-private); signature page |
 | 33 | PDF viewer: sign a PDF (pen button, drag and resize the signature, confirm, save a signed copy) |
+| 34 | Fix: signature pad crash (`List is empty` in `SignatureScreen.kt`), no new logging |

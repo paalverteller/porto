@@ -98,6 +98,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   the patch runner rules; `DECISIONS.md` and `BUILD_REPORT.md` no longer name `com.example.viewer` as the application id.
 
 ### Fixed
+- Signature pad: the app crashed with "List is empty" on the first finger movement (the stroke was read back
+  before the screen had been redrawn). The stroke in progress is now kept inside the gesture handler.
 - Recent files: an entry could stop opening after a restart when another app had handed the file over for a single
   use (no persistable permission). The history now holds a private copy. **UNVERIFIED on a device.**
 - detekt `MatchingDeclarationName` (debug run #15): `ShareEvent` moved from `ShareFile.kt` to its own file
