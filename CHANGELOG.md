@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- `tools/release.sh`: shows the latest release tag, proposes the next version (patch, minor, major, beta, rc, stable),
+  checks it against every existing tag and starts the manual release workflow with `gh` (`--dry-run` builds without
+  publishing). It refuses a dirty tree and a `main` that is not pushed. Tags are still created only by the workflow.
 - EPUB books open inside Porto: the chapters of the reading order as text (headings, paragraphs, bold and italic,
   lists, tables as plain cells). No images, cover, table of contents or styles yet; DRM-protected books show nothing.
   Before, EPUB files were handed to another app.

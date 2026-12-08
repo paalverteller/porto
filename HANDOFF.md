@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 37 applied. **Next patch number: 38.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 38 applied. **Next patch number: 39.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -102,7 +102,8 @@ in `~/android-sdk`, outside the repo, and is never committed.
 ## Releasing (when CI is green and signing is set up)
 
 GitHub > Actions > **Android release** > Run workflow > version, for example `0.9.1-beta`.
-Or: `gh workflow run release.yml -f version=0.9.1-beta`.
+Or from Codespaces: `bash tools/release.sh` (latest tag and the next versions), `bash tools/release.sh beta --dry-run`,
+`bash tools/release.sh beta`. It checks the version, needs a clean pushed `main` and the GitHub CLI `gh`.
 It creates tag `v0.9.1-beta` and a Release with `porto-0.9.1-beta.apk`, its `.sha256`, and a table with the package
 name, APK SHA-256 and signing certificate SHA-256. Version name = input, version code derived from it (`android/scripts/release-version.sh`, always higher than every earlier tag),
 versions containing `-` are marked pre-release. The workflow refuses an existing tag, an invalid version, and
@@ -230,6 +231,9 @@ the release notes in the Android Developer Console once the id and key are final
     `cache-provider: basic` kept), `actions/attest-build-provenance` v4 (now a wrapper over `actions/attest`; kept, `actions/attest`
     is the new-work recommendation). `release.yml` had no link to the debug build before this patch either: no `needs`, no
     `workflow_run`, no debug APK; the patch only records that and checks it. Both workflows stay manual-only.
+26. **Release helper (patch 38), UNVERIFIED on a real run.** `tools/release.sh` never creates a tag itself: the manual
+    release workflow does. Without `gh` it prints the version to type into Actions. Codespaces may need `gh auth login`
+    if the built-in token cannot start workflows. The version in `gradle.properties` (`0.9.0-beta`) is only for local builds.
 
 ## Next steps, in order
 
@@ -291,3 +295,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 35 | Home screen: My Files button (`MyFiles.kt`, `PickFromPortoFolder.kt`) |
 | 36 | EPUB opens in the interim viewer (`EpubReader.kt`, `XhtmlReader.kt`, shared `DocBuilder`) |
 | 37 | CI: checkout 7, setup-java 6, upload-artifact 7; release.yml checked to be independent of the debug build |
+| 38 | `tools/release.sh` (next version, checks, starts the release workflow) |
