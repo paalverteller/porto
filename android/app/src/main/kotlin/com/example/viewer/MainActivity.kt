@@ -45,7 +45,9 @@ import com.example.viewer.ui.SignatureScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.viewer.core.designsystem.PortoTheme
 import com.example.viewer.ui.DefaultAppScreen
+import com.example.viewer.ui.PickFromPortoFolder
 import com.example.viewer.ui.PortoHome
+import com.example.viewer.ui.openPortoFolder
 import com.example.viewer.ui.ShareEvent
 import com.example.viewer.ui.ViewerScreen
 import com.example.viewer.ui.ViewerState
@@ -132,6 +134,9 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.open(uri)
     }
+    val folderPicker = rememberLauncherForActivityResult(PickFromPortoFolder()) { uri ->
+        if (uri != null) viewModel.open(uri)
+    }
     BackHandler(enabled = state != ViewerState.Idle) { viewModel.close() }
     BackHandler(enabled = page != Page.Home && state == ViewerState.Idle) {
         page = if (page == Page.Default || page == Page.Signature) Page.Settings else Page.Home
@@ -163,6 +168,7 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
                             onOpenEntry = { entry -> viewModel.open(Uri.parse(entry.uri)) },
                             onClearHistory = viewModel::clearHistory,
                             onSettings = { page = Page.Settings },
+                            onMyFiles = { if (!openPortoFolder(context)) folderPicker.launch(Unit) },
                         )
                         Page.Settings -> SettingsScreen(
                             settings = settings,

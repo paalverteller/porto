@@ -6,6 +6,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Home screen: a "My Files" button (above "Open file") opens the folder `Documents/Porto-files` in the phone's file
+  manager, where every opened file and every signed copy is kept. If no file manager can show a folder, the system
+  file picker opens inside that folder instead. The label is translated (RU and EN).
 - PDF signing: a pen button in the PDF top bar shows the saved signature as a transparent overlay; drag it onto a page, pinch
   to resize, tap the check mark, then answer "Save the signed file?". Yes writes `<name>-signed.pdf` into
   `Documents/Porto-files` and opens it. The copy is built from page images (no text layer); the original is untouched. With

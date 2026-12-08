@@ -4,6 +4,7 @@
     <string name="home_greeting">Что почитаем сегодня?</string>
     <string name="home_search_hint">Поиск по файлам</string>
     <string name="home_open_file">Открыть файл</string>
+    <string name="home_my_files">Мои файлы</string>
     <string name="home_empty_title">Пока пусто. Откройте первый файл</string>
     <string name="home_empty_formats">Поддерживаются: TXT, LOG, MD, JSON, XML, CSV, TSV, HTML, PDF, DOCX, ODT, FB2, EPUB</string>
     <string name="home_recent">Недавние</string>

@@ -42,6 +42,7 @@ fun PortoHome(
     onOpenEntry: (HistoryEntry) -> Unit,
     onClearHistory: () -> Unit,
     onSettings: () -> Unit,
+    onMyFiles: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -60,6 +61,15 @@ fun PortoHome(
                     .heightIn(min = 52.dp),
             ) {
                 Text(stringResource(R.string.settings_title))
+            }
+            PortoOutlinedButton(
+                onClick = onMyFiles,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, top = 12.dp, end = 24.dp)
+                    .heightIn(min = 52.dp),
+            ) {
+                Text(stringResource(R.string.home_my_files))
             }
             PortoButton(
                 onClick = onOpen,

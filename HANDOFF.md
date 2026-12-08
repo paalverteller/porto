@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 34 applied. **Next patch number: 35.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 35 applied. **Next patch number: 36.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -209,6 +209,12 @@ the release notes in the Android Developer Console once the id and key are final
 22. **Signature crash (patch 34), UNVERIFIED until a device test.** Cause from the pasted stack trace: `latest.last()` in
     the drag handler ran before Compose had redrawn with the new stroke. The fix keeps the stroke locally and cannot
     throw on an empty list. No logging system was added: the trace named the line. Not compiled, not tried on a phone.
+23. **My Files (patch 35), UNVERIFIED: not compiled, not tried on a phone.** The button sends `ACTION_VIEW` for the document
+    `primary:Documents/Porto-files` of the external-storage provider with the folder MIME type; on failure it opens the
+    system picker with `EXTRA_INITIAL_URI` on that folder. Manufacturer file managers may ignore the folder or refuse the
+    intent: check one Pixel-like and one Samsung phone. **Known flaw:** a file opened from that folder reaches Porto with
+    an address that `PortoFiles.isOwned` does not recognise, so it is copied again (a second copy with a number in the
+    name; Clean removes unused copies). Fix later by recognising `primary:Documents/Porto-files/...` ids.
 
 ## Next steps, in order
 
@@ -267,3 +273,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 32 | Settings: draw and store a signature (transparent PNG, app-private); signature page |
 | 33 | PDF viewer: sign a PDF (pen button, drag and resize the signature, confirm, save a signed copy) |
 | 34 | Fix: signature pad crash (`List is empty` in `SignatureScreen.kt`), no new logging |
+| 35 | Home screen: My Files button (`MyFiles.kt`, `PickFromPortoFolder.kt`) |

@@ -4,6 +4,7 @@
     <string name="home_greeting">What shall we read today?</string>
     <string name="home_search_hint">Search files</string>
     <string name="home_open_file">Open file</string>
+    <string name="home_my_files">My Files</string>
     <string name="home_empty_title">Nothing here yet. Open your first file</string>
     <string name="home_empty_formats">Supported: TXT, LOG, MD, JSON, XML, CSV, TSV, HTML, PDF, DOCX, ODT, FB2, EPUB</string>
     <string name="home_recent">Recent</string>
