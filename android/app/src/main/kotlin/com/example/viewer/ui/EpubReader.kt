@@ -83,11 +83,14 @@ internal object EpubReader {
                 val id = parser.getAttributeValue(null, "id")
                 val href = parser.getAttributeValue(null, "href")
                 val type = parser.getAttributeValue(null, "media-type").orEmpty()
-                if (id != null && href != null && (type.isEmpty() || type.contains("html"))) items[id] = href
+                if (id != null && href != null && isReadable(type)) items[id] = href
             }
             "itemref" -> parser.getAttributeValue(null, "idref")?.let { spine.add(it) }
         }
     }
+
+    // Only (X)HTML parts are chapters; an item without a media type is given the benefit of the doubt.
+    private fun isReadable(type: String): Boolean = type.isEmpty() || type.contains("html")
 
     // An href is relative to the folder of the package file, may be percent-encoded and may carry a #fragment.
     private fun resolve(base: String, href: String): String {

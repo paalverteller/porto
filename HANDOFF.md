@@ -1,6 +1,6 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 38 applied. **Next patch number: 39.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 39 applied. **Next patch number: 40.**
 Rules for agents and the patch workflow: `AGENTS.md`.
 
 ## In one paragraph
@@ -296,3 +296,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 36 | EPUB opens in the interim viewer (`EpubReader.kt`, `XhtmlReader.kt`, shared `DocBuilder`) |
 | 37 | CI: checkout 7, setup-java 6, upload-artifact 7; release.yml checked to be independent of the debug build |
 | 38 | `tools/release.sh` (next version, checks, starts the release workflow) |
+| 39 | Fix: detekt `ComplexCondition` in `EpubReader.kt` (patches 34 to 36 compile; the debug APK built) |
