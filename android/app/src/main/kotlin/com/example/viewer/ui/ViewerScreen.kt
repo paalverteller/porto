@@ -451,7 +451,9 @@ private fun openExternally(context: Context, state: ViewerState.External): Boole
     return try {
         context.startActivity(chooser)
         true
-    } catch (e: ActivityNotFoundException) {
+    } catch (expected: ActivityNotFoundException) {
+        false
+    } catch (expected: SecurityException) {
         false
     }
 }

@@ -24,22 +24,36 @@ import kotlin.math.roundToInt
 @Singleton
 class PdfSigner @Inject constructor() {
     /** Returns false when the PDF has no pages, too many pages, or [placement] is outside it. [input] must be a real file. */
-    fun sign(input: File, signature: Bitmap, placement: SignaturePlacement, output: OutputStream): Boolean {
+    fun sign(
+        input: File,
+        signature: Bitmap,
+        placement: SignaturePlacement,
+        output: OutputStream,
+        checkpoint: () -> Unit = {},
+    ): Boolean {
+        checkpoint()
         val descriptor = ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY)
-        val renderer = PdfRenderer(descriptor)
-        val document = PdfDocument()
+        var opened: PdfRenderer? = null
         try {
+            val renderer = PdfRenderer(descriptor)
+            opened = renderer
             val pages = renderer.pageCount
             if (pages !in 1..MAX_PAGES || placement.page !in 0 until pages) return false
-            for (index in 0 until pages) {
-                copyPage(renderer, document, index, if (index == placement.page) signature else null, placement)
+            val document = PdfDocument()
+            try {
+                for (index in 0 until pages) {
+                    checkpoint()
+                    copyPage(renderer, document, index, if (index == placement.page) signature else null, placement)
+                }
+                checkpoint()
+                document.writeTo(output)
+                checkpoint()
+                return true
+            } finally {
+                document.close()
             }
-            document.writeTo(output)
-            return true
         } finally {
-            document.close()
-            renderer.close()
-            descriptor.close()
+            if (opened == null) descriptor.close() else opened.close()
         }
     }
 
@@ -60,22 +74,28 @@ class PdfSigner @Inject constructor() {
                 (height * scale).roundToInt().coerceAtLeast(1),
                 Bitmap.Config.ARGB_8888,
             )
-            bitmap.eraseColor(Color.WHITE)
-            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-            val target = document.startPage(PdfDocument.PageInfo.Builder(width, height, index + 1).create())
-            val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-            target.canvas.drawBitmap(bitmap, null, Rect(0, 0, width, height), paint)
-            if (signature != null) {
-                val box = RectF(
-                    placement.left * width,
-                    placement.top * height,
-                    (placement.left + placement.width) * width,
-                    (placement.top + placement.height) * height,
-                )
-                target.canvas.drawBitmap(signature, null, box, paint)
+            try {
+                bitmap.eraseColor(Color.WHITE)
+                page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                val target = document.startPage(PdfDocument.PageInfo.Builder(width, height, index + 1).create())
+                try {
+                    val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+                    target.canvas.drawBitmap(bitmap, null, Rect(0, 0, width, height), paint)
+                    if (signature != null) {
+                        val box = RectF(
+                            placement.left * width,
+                            placement.top * height,
+                            (placement.left + placement.width) * width,
+                            (placement.top + placement.height) * height,
+                        )
+                        target.canvas.drawBitmap(signature, null, box, paint)
+                    }
+                } finally {
+                    document.finishPage(target)
+                }
+            } finally {
+                bitmap.recycle()
             }
-            document.finishPage(target)
-            bitmap.recycle()
         } finally {
             page.close()
         }

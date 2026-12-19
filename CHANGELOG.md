@@ -50,7 +50,7 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   66 dp safe zone. `android/docs/store/icon-512.png` is the 512 x 512 icon for the Google Play listing.
 - Share button on the right of the viewer's top bar (hides and fades with the bar). It opens Android's own share
   sheet with a copy of the opened file under its real name; Porto is left out of the list. The copy lives in the
-  app cache (`cache/shared/`, one file, replaced on the next share). No new permission.
+  app cache (`cache/shared/`, separate bounded workspaces for each share). No new permission.
 - "Set as default" button (home screen, above "Open file"): a guided path through Android's own "open with / Always"
   window for PDF, DOCX, ODT, TXT and Markdown, with a shortcut to the settings of the app that currently holds the default.
 - Home screen shows the last 10 opened files (name and time); one tap opens a file again, "Clear" empties the list.
@@ -77,6 +77,8 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   `docs/PROJECT_INSTRUCTIONS.md`, root `.gitignore` and `.gitattributes`.
 
 ### Changed
+- Reader verification: add synthetic fixtures, JVM and Room instrumentation tests, debug APK permission enforcement and manual CI test totals.
+- Clarify active format support. Markdown and HTML display source text; FB2 requires another application pending reader integration.
 - Workflows simplified, nothing dropped from the checks: `debug.yml` has no `run_checks` input (the checks job always runs),
   no separate application-id step (`apk-doctor` already reports a placeholder id) and no commit id in the artifact name;
   `release.yml` checks the version once instead of twice.
@@ -118,6 +120,10 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   the patch runner rules; `DECISIONS.md` and `BUILD_REPORT.md` no longer name `com.example.viewer` as the application id.
 
 ### Fixed
+- Reader foundation (patch 44): transactional Room snapshot merges, reference-aware private cleanup, targeted position updates and missing-file recovery.
+- Bound stream reads, private snapshot writes and sharing. Preserve cancellation and detect insufficient storage during private snapshot creation.
+- Improve content-based PDF, text and archive routing, Windows-1251 decoding, CRLF handling and binary spreadsheet rejection.
+- Limit PDF bitmap allocations and archive expansion; release signing resources on failure and check cancellation between pages.
 - Reader safety (patch 43): preserve published documents during history removal, eviction, failed reopening and cleanup. Existing signed and legacy copies are preserved.
 - Validate incoming document authorities before provider access and handle unavailable metadata safely.
 - Isolate PDF, Office, signing and sharing workspaces. Count only successfully deleted temporary files.

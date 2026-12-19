@@ -6,7 +6,7 @@
     <string name="home_open_file">Open file</string>
     <string name="home_my_files">My Files</string>
     <string name="home_empty_title">Nothing here yet. Open your first file</string>
-    <string name="home_empty_formats">Supported: TXT, LOG, MD, JSON, XML, CSV, TSV, HTML, PDF, DOCX, ODT, FB2, EPUB</string>
+    <string name="home_empty_formats">TXT, LOG, JSON, XML, CSV, TSV, PDF, DOCX, ODT, EPUB. Markdown and HTML open as source text.</string>
     <string name="home_recent">Recent</string>
     <string name="file_unavailable">File unavailable</string>
     <string name="choose_again">Choose again</string>

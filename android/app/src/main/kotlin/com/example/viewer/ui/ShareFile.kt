@@ -9,6 +9,8 @@ import android.net.Uri
 import android.webkit.MimeTypeMap
 import androidx.core.content.FileProvider
 import com.example.viewer.MainActivity
+import com.example.viewer.core.model.BridgePolicy
+import kotlin.coroutines.cancellation.CancellationException
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -21,23 +23,43 @@ private const val ANY_MIME = "*/*"
 private const val OCTET_MIME = "application/octet-stream"
 private val BAD_NAME_CHARS = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
 
-// Copies the opened file into cache/shared (one file at a time) and wraps it in a FileProvider address.
-// Runs on the IO dispatcher. Sharing a copy with the real file name works for every receiving app, whatever
-// permission the original address came with.
-internal fun prepareShare(context: Context, source: Uri, name: String): ShareEvent {
+// Each share has a separate, bounded private workspace.
+internal fun prepareShare(
+    context: Context,
+    source: Uri,
+    name: String,
+    checkpoint: () -> Unit = {},
+): ShareEvent {
+    var directory: File? = null
+    var target: File? = null
+    var published = false
     return try {
+        checkpoint()
         val dir = ReaderWorkspace.shareDirectory(context.cacheDir)
+        directory = dir
         val file = File(dir, safeFileName(name))
+        target = file
         val input = context.contentResolver.openInputStream(source) ?: return ShareEvent.Failed
-        input.use { from -> file.outputStream().use { to -> from.copyTo(to) } }
+        val copied = BoundedCopy.toFile(input, file, BridgePolicy.CACHE_MAX_BYTES, checkpoint)
+        if (!copied) return ShareEvent.Failed
+        checkpoint()
         val shared = FileProvider.getUriForFile(context, context.packageName + ".reports", file)
-        ShareEvent.Ready(shared, mimeOf(context, source, file.name), file.name)
-    } catch (e: IOException) {
+        val mime = mimeOf(context, source, file.name)
+        checkpoint()
+        val result = ShareEvent.Ready(shared, mime, file.name)
+        published = true
+        result
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (expected: IOException) {
         ShareEvent.Failed
-    } catch (e: SecurityException) {
+    } catch (expected: RuntimeException) {
         ShareEvent.Failed
-    } catch (e: IllegalArgumentException) {
-        ShareEvent.Failed
+    } finally {
+        if (!published) {
+            target?.delete()
+            directory?.delete()
+        }
     }
 }
 
@@ -56,7 +78,9 @@ internal fun startShare(context: Context, event: ShareEvent.Ready): Boolean {
     return try {
         context.startActivity(chooser)
         true
-    } catch (e: ActivityNotFoundException) {
+    } catch (expected: ActivityNotFoundException) {
+        false
+    } catch (expected: SecurityException) {
         false
     }
 }
@@ -70,7 +94,13 @@ internal fun safeFileName(name: String): String {
 }
 
 private fun mimeOf(context: Context, source: Uri, fileName: String): String {
-    val provided = context.contentResolver.getType(source)
+    val provided = try {
+        IncomingPolicy.mime(context.contentResolver.getType(source))
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (expected: RuntimeException) {
+        null
+    }
     if (provided != null && provided != OCTET_MIME) return provided
     val ext = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
     return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: provided ?: ANY_MIME

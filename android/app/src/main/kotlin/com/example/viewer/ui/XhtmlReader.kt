@@ -149,11 +149,15 @@ internal class XhtmlReader {
         fun parserFor(bytes: ByteArray): XmlPullParser {
             val parser = Xml.newPullParser()
             parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+            parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
             parser.setInput(StringReader(clean(String(bytes, Charsets.UTF_8))))
             return parser
         }
 
         private fun clean(text: String): String {
+            if (text.contains("<!ENTITY", ignoreCase = true)) {
+                throw java.io.IOException("XML entity declarations are not supported")
+            }
             val noDoctype = DOCTYPE.replace(text.removePrefix("\uFEFF"), "")
             return ENTITY.replace(noDoctype) { match -> entity(match.groupValues[1]) }
         }

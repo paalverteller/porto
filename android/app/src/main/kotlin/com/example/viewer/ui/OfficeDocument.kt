@@ -1,14 +1,12 @@
 package com.example.viewer.ui
 
 import android.util.Xml
+import com.example.viewer.core.model.XmlSafety
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserException
 import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
@@ -27,7 +25,6 @@ data class OfficeDocument(val blocks: List<DocBlock>, val truncated: Boolean)
 internal const val MAX_OFFICE_FILE_BYTES = 100L * 1024 * 1024
 internal const val MAX_OFFICE_BLOCKS = 20000
 private const val MAX_PART_BYTES = 40 * 1024 * 1024
-private const val BUFFER_BYTES = 8192
 
 internal val OFFICE_MIMES = setOf(
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -50,6 +47,7 @@ object OfficeReader {
         }
 
     private fun readZip(zip: ZipFile): OfficeDocument {
+        ArchiveSafety.inspect(zip)
         val docx = zip.getEntry("word/document.xml")
         if (docx != null) {
             val styles = zip.getEntry("word/styles.xml")?.let { readPart(zip, it) }
@@ -60,43 +58,16 @@ object OfficeReader {
         return OdtReader().read(readPart(zip, odt))
     }
 
-    private fun readPart(zip: ZipFile, entry: ZipEntry): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(BUFFER_BYTES)
-        zip.getInputStream(entry).use { input ->
-            var n = input.read(buffer)
-            while (n >= 0) {
-                if (out.size() + n > MAX_PART_BYTES) throw IOException("Document part is too large")
-                out.write(buffer, 0, n)
-                n = input.read(buffer)
-            }
-        }
-        return out.toByteArray()
-    }
-}
-
-/** Copies [input] to [target]; returns false when more than [max] bytes would be written. */
-internal fun copyLimited(input: InputStream, target: File, max: Long): Boolean {
-    target.parentFile?.mkdirs()
-    return input.use { source -> target.outputStream().use { sink -> pump(source, sink, max) } }
-}
-
-private fun pump(source: InputStream, sink: OutputStream, max: Long): Boolean {
-    val buffer = ByteArray(BUFFER_BYTES)
-    var total = 0L
-    var n = source.read(buffer)
-    while (n >= 0 && total <= max) {
-        sink.write(buffer, 0, n)
-        total += n
-        n = source.read(buffer)
-    }
-    return total <= max
+    private fun readPart(zip: ZipFile, entry: ZipEntry): ByteArray =
+        ArchiveSafety.read(zip, entry, MAX_PART_BYTES)
+            ?: throw IOException("Document part is too large")
 }
 
 /** Pull parser with namespace support. The platform parser does not expand external entities. */
 internal fun newParser(xml: ByteArray): XmlPullParser {
     val parser = Xml.newPullParser()
     parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true)
+    parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
     parser.setInput(ByteArrayInputStream(xml), null)
     return parser
 }
@@ -104,6 +75,9 @@ internal fun newParser(xml: ByteArray): XmlPullParser {
 internal inline fun XmlPullParser.forEachEvent(handle: (Int) -> Unit) {
     var event = eventType
     while (event != XmlPullParser.END_DOCUMENT) {
+        if (depth > XmlSafety.MAX_DEPTH) {
+            throw IOException("XML depth limit")
+        }
         handle(event)
         event = next()
     }

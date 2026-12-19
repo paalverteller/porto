@@ -67,6 +67,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: Enforce debug APK permission allowlist
+        run: |
+          set -euo pipefail
+          apks=(app/build/outputs/apk/debug/*.apk)
+          test -f "${apks[0]}"
+          for apk in "${apks[@]}"; do
+            app_id="$(apkanalyzer manifest application-id "$apk")"
+            test -n "$app_id"
+            APP_ID="$app_id" bash scripts/check-permissions.sh "$apk"
+          done
+
       - name: APK facts
         run: bash scripts/apk-doctor.sh "$(ls app/build/outputs/apk/debug/*.apk | head -n1)"
 
@@ -92,7 +103,32 @@ jobs:
       - name: Unit tests
         run: |
           chmod +x gradlew
-          ./gradlew :core:model:test :app:testDebugUnitTest --stacktrace
+          ./gradlew :core:model:test :app:testDebugUnitTest :app:assembleDebugAndroidTest --stacktrace
+      - name: Record revision and JVM test totals
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          keys = ('tests', 'failures', 'errors', 'skipped')
+          totals = dict.fromkeys(keys, 0)
+          files = []
+          for module, task in [('core/model', 'test'), ('app', 'testDebugUnitTest')]:
+              folder = Path(module) / 'build/test-results' / task
+              files.extend(folder.glob('TEST-*.xml'))
+          for path in files:
+              root = ET.parse(path).getroot()
+              for key in keys:
+                  totals[key] += int(root.attrib.get(key, 0))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print('### Reader verification', file=out)
+              print('Revision:', os.environ['GITHUB_SHA'], file=out)
+              print('JVM XML reports:', len(files), file=out)
+              print('JVM totals:', totals if files else 'UNVERIFIED', file=out)
+              print('Device tests: not executed by this workflow.', file=out)
+          PY
+
       - name: Lint and detekt
         if: ${{ !cancelled() }}
         run: |

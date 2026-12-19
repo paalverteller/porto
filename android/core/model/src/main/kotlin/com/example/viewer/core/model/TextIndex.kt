@@ -5,34 +5,42 @@ package com.example.viewer.core.model
  * A file that is one enormous line still scrolls.
  */
 fun virtualLines(text: String, hardLimit: Int = BridgePolicy.HARD_LINE_CHARS): List<String> {
-    if (hardLimit < 1) error("hardLimit")
-    if (text.isEmpty()) return listOf("")
+    require(hardLimit > 0)
     val lines = ArrayList<String>()
-    var index = 0
-    val length = text.length
-    while (index < length) {
-        var end = index
-        var count = 0
-        while (end < length && count < hardLimit && text[end] != '\n') {
-            end++
-            count++
-        }
-        if (end < length && text[end] == '\n' && count < hardLimit) {
-            var lineEnd = end
-            if (lineEnd > index && text[lineEnd - 1] == '\r') lineEnd--
-            lines.add(text.substring(index, lineEnd))
-            index = end + 1
+    var start = 0
+    var cursor = 0
+    while (cursor < text.length) {
+        val char = text[cursor]
+        val newline = char == '\n' || char == '\r'
+        if (newline) {
+            lines.add(text.substring(start, cursor))
+            if (char == '\r' && text.getOrNull(cursor + 1) == '\n') cursor++
+            cursor++
+            start = cursor
         } else {
-            lines.add(text.substring(index, end))
-            index = end
+            if (cursor - start >= hardLimit) {
+                lines.add(text.substring(start, cursor))
+                start = cursor
+            }
+            val pair = char.isHighSurrogate() &&
+                text.getOrNull(cursor + 1)?.isLowSurrogate() == true
+            if (pair && cursor > start && cursor - start + 2 > hardLimit) {
+                lines.add(text.substring(start, cursor))
+                start = cursor
+            }
+            cursor += if (pair) 2 else 1
         }
     }
-    if (text.last() == '\n') lines.add("")
+    lines.add(text.substring(start))
     return lines
 }
 
 class SparseLineIndex(private val stride: Int = 64) {
     private val byteOffsets = ArrayList<Long>()
+
+    init {
+        require(stride > 0)
+    }
     var lineCount: Int = 0
         private set
 
@@ -61,7 +69,7 @@ fun searchVirtualLines(
     query: String,
     cap: Int = BridgePolicy.SEARCH_RESULT_CAP,
 ): List<TextHit> {
-    if (query.isEmpty()) return emptyList()
+    if (query.isEmpty() || cap <= 0) return emptyList()
     val needle = query.lowercase()
     val hits = ArrayList<TextHit>()
     lines.forEachIndexed { index, line ->

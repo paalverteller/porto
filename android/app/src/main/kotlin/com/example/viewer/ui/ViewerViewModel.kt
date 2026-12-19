@@ -7,6 +7,9 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.viewer.core.io.IoDispatcher
+import com.example.viewer.core.model.BridgePolicy
+import com.example.viewer.core.model.ReaderHeader
+import com.example.viewer.core.model.virtualLines
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,7 +28,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
 import java.io.IOException
 import java.util.Locale
 import javax.inject.Inject
@@ -205,115 +210,99 @@ private fun trackHistory(
     }
 }
 
-private suspend fun load(uri: Uri, displayName: String, mimeHint: String?): ViewerState {
-    return try {
-        val mime = mimeHint ?: intake.mime(uri)
-        val ext = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
-        when {
-            isPdf(ext, mime) -> openPdf(uri, displayName)
-            isOffice(ext, mime) -> openOffice(uri, displayName)
-            unsupportedMime(mime, ext) -> ViewerState.External(uri, displayName, mime)
-            isTextLike(ext, mime) -> openText(uri, displayName, mime, ext)
-            else -> ViewerState.External(uri, displayName, mime)
-        }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (expected: Exception) {
-        ViewerState.Failed
-    }
-}
-
-    private fun isTextLike(ext: String, mime: String?): Boolean {
-        if (ext in TEXT_EXT) return true
-        if (mime == null) return false
-        return mime.startsWith("text/") || mime in TEXT_MIME
-    }
-
-private fun unsupportedMime(mime: String?, ext: String): Boolean =
-    mime == "text/vcard" || mime == "text/calendar" ||
-        (mime == "application/vnd.ms-excel" && ext != "csv")
-
-private suspend fun openText(
-    uri: Uri,
-    name: String,
-    mime: String?,
-    ext: String,
-): ViewerState {
-    val task = currentCoroutineContext()
-    val buffer = ByteArray(MAX_BYTES + 1)
-    var read = 0
-    val stream = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
-    stream.use { input ->
-        while (read < buffer.size) {
+    private suspend fun load(uri: Uri, displayName: String, mimeHint: String?): ViewerState {
+        return try {
+            val task = currentCoroutineContext()
             task.ensureActive()
-            val count = input.read(buffer, read, buffer.size - read)
+            val mime = mimeHint ?: intake.mime(uri)
+            val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
+            input.buffered(BridgePolicy.HEADER_BYTES).use { stream ->
+                stream.mark(BridgePolicy.HEADER_BYTES)
+                val header = ReaderHeader.read(stream) { task.ensureActive() }
+                stream.reset()
+                task.ensureActive()
+                when (ReaderRoute.resolve(header, displayName, mime)) {
+                    ReaderRoute.PDF -> openPdf(uri, displayName, stream)
+                    ReaderRoute.ARCHIVE -> openOffice(uri, displayName, stream)
+                    ReaderRoute.TEXT -> openText(uri, displayName, stream, header)
+                    ReaderRoute.EXTERNAL -> ViewerState.External(uri, displayName, mime)
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (expected: Exception) {
+            ViewerState.Failed
+        }
+    }
+
+    private suspend fun openText(
+        uri: Uri,
+        name: String,
+        input: InputStream,
+        header: ByteArray,
+    ): ViewerState {
+        val task = currentCoroutineContext()
+        val output = ByteArrayOutputStream(8192)
+        val buffer = ByteArray(32 * 1024)
+        while (output.size() <= MAX_BYTES) {
+            task.ensureActive()
+            val request = minOf(buffer.size, MAX_BYTES + 1 - output.size())
+            val count = input.read(buffer, 0, request)
             if (count < 0) break
             if (count == 0) throw IOException("Invalid provider read")
-            read += count
+            output.write(buffer, 0, count)
+        }
+        task.ensureActive()
+        val bytes = output.toByteArray()
+        val charset = ReaderHeader.charset(header)
+        val text = String(bytes, 0, minOf(bytes.size, MAX_BYTES), charset)
+            .removePrefix("\uFEFF")
+        val lines = virtualLines(text, MAX_LINE)
+        task.ensureActive()
+        val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        return ViewerState.Text(uri, name, lines, ext in MONO_EXT, bytes.size > MAX_BYTES)
+    }
+
+    private suspend fun openOffice(uri: Uri, name: String, input: InputStream): ViewerState {
+        val task = currentCoroutineContext()
+        val file = ReaderWorkspace.create(context.cacheDir, "office", ".zip")
+        return try {
+            val copied = BoundedCopy.toFile(input, file, MAX_OFFICE_FILE_BYTES) { task.ensureActive() }
+            if (!copied) return ViewerState.Failed
+            task.ensureActive()
+            val document = OfficeReader.read(file)
+            task.ensureActive()
+            ViewerState.Doc(uri, name, document)
+        } finally {
+            file.delete()
         }
     }
-    task.ensureActive()
-    if (IncomingPolicy.binary(buffer, read)) return ViewerState.External(uri, name, mime)
-    val charset = textCharset(buffer, read)
-    val text = String(buffer, 0, minOf(read, MAX_BYTES), charset)
-        .removePrefix("\uFEFF")
-    val lines = text.lineSequence()
-        .flatMap { line -> if (line.isEmpty()) sequenceOf("") else line.chunked(MAX_LINE).asSequence() }
-        .onEach { task.ensureActive() }
-        .toList()
-    return ViewerState.Text(uri, name, lines, ext in MONO_EXT, read > MAX_BYTES)
-}
 
-private fun textCharset(buffer: ByteArray, length: Int): java.nio.charset.Charset =
-    when {
-        length < 2 -> Charsets.UTF_8
-        buffer[0] == 0xff.toByte() && buffer[1] == 0xfe.toByte() -> Charsets.UTF_16LE
-        buffer[0] == 0xfe.toByte() && buffer[1] == 0xff.toByte() -> Charsets.UTF_16BE
-        else -> Charsets.UTF_8
-    }
-
-private fun isOffice(ext: String, mime: String?): Boolean =
-    ext in OFFICE_EXT || (mime != null && mime in OFFICE_MIMES)
-
-private suspend fun openOffice(uri: Uri, name: String): ViewerState {
-    val task = currentCoroutineContext()
-    val file = ReaderWorkspace.create(context.cacheDir, "office", ".zip")
-    return try {
-        val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
-        val copied = BoundedCopy.toFile(input, file, MAX_OFFICE_FILE_BYTES) { task.ensureActive() }
-        if (!copied) return ViewerState.Failed
-        task.ensureActive()
-        val document = OfficeReader.read(file)
-        task.ensureActive()
-        ViewerState.Doc(uri, name, document)
-    } finally {
-        file.delete()
-    }
-}
-
-private fun isPdf(ext: String, mime: String?): Boolean =
-    ext == "pdf" || mime == "application/pdf"
-
-private suspend fun openPdf(uri: Uri, name: String): ViewerState {
-    val task = currentCoroutineContext()
-    val file = ReaderWorkspace.create(context.cacheDir, "pdf", ".pdf")
-    var transferred = false
-    return try {
-        val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
-        val copied = BoundedCopy.toFile(input, file, MAX_PDF_BYTES) { task.ensureActive() }
-        if (!copied) return ViewerState.Failed
-        task.ensureActive()
-        val pages = try {
-            PdfPages.open(file, io)
-        } catch (expected: SecurityException) {
-            return ViewerState.PdfProtected(uri, name)
+    private suspend fun openPdf(uri: Uri, name: String, input: InputStream): ViewerState {
+        val task = currentCoroutineContext()
+        val file = ReaderWorkspace.create(context.cacheDir, "pdf", ".pdf")
+        var transferred = false
+        return try {
+            val copied = BoundedCopy.toFile(input, file, MAX_PDF_BYTES) { task.ensureActive() }
+            if (!copied) return ViewerState.Failed
+            task.ensureActive()
+            val pages = try {
+                PdfPages.open(file, io)
+            } catch (expected: SecurityException) {
+                return ViewerState.PdfProtected(uri, name)
+            }
+            try {
+                task.ensureActive()
+                val result = ViewerState.Pdf(uri, name, pages)
+                transferred = true
+                result
+            } finally {
+                if (!transferred) pages.close()
+            }
+        } finally {
+            if (!transferred) file.delete()
         }
-        transferred = true
-        ViewerState.Pdf(uri, name, pages)
-    } finally {
-        if (!transferred) file.delete()
     }
-}
 
 fun share(source: Uri, name: String) {
     val request = requests.snapshot()
@@ -322,7 +311,8 @@ fun share(source: Uri, name: String) {
         val event = try {
             withContext(io) {
                 if (intake.accepts(source)) {
-                    prepareShare(context, source, name)
+                    val task = currentCoroutineContext()
+                    prepareShare(context, source, name) { task.ensureActive() }
                 } else {
                     ShareEvent.Failed
                 }
@@ -373,7 +363,7 @@ fun signCurrent(placement: SignaturePlacement) {
         task.ensureActive()
         val saved = portoFiles.saveNew(signedName(name), "application/pdf") { output ->
             task.ensureActive()
-            val written = pdfSigner.sign(input, signature, placement, output)
+            val written = pdfSigner.sign(input, signature, placement, output) { task.ensureActive() }
             task.ensureActive()
             written
         }
@@ -417,17 +407,11 @@ override fun onCleared() {
 
     private companion object {
         const val MAX_BYTES = 2 * 1024 * 1024
-        const val MAX_LINE = 2000
+        const val MAX_LINE = BridgePolicy.HARD_LINE_CHARS
         const val MAX_SIGN_BYTES = 100L * 1024 * 1024
-        const val MAX_PDF_BYTES = 512L * 1024 * 1024
-        val OFFICE_EXT = setOf("docx", "odt", "epub")
-        val TEXT_EXT = setOf(
-            "txt", "log", "md", "markdown", "json", "xml", "csv", "tsv", "html", "htm", "xhtml",
-            "yaml", "yml", "toml", "ini", "cfg", "conf", "srt", "vtt",
-        )
+        const val MAX_PDF_BYTES = BridgePolicy.CACHE_MAX_BYTES
         val MONO_EXT = setOf(
             "json", "xml", "csv", "tsv", "log", "html", "htm", "xhtml", "yaml", "yml", "toml", "ini", "cfg", "conf",
         )
-        val TEXT_MIME = setOf("application/json", "application/xml")
     }
 }

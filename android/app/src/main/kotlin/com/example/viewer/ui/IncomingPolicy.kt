@@ -1,12 +1,10 @@
 package com.example.viewer.ui
 
+import com.example.viewer.core.model.ReaderHeader
 import java.util.Locale
 
 internal object IncomingPolicy {
-    private const val HEADER_BYTES = 8192
     private const val MAX_NAME_LENGTH = 512
-    private const val UTF16_LE = 0xff
-    private const val UTF16_BE = 0xfe
     private val authorityPattern = Regex("[A-Za-z0-9_.-]+")
     private val mimePattern = Regex("[a-z0-9!#&^.+-]+/[a-z0-9!#&^.+-]+")
 
@@ -39,18 +37,8 @@ fun mime(value: String?): String? {
     return normalized?.takeIf { mimePattern.matches(it) }
 }
 
-fun binary(bytes: ByteArray, length: Int): Boolean {
-    val end = minOf(length, bytes.size, HEADER_BYTES)
-    if (end < 1) return false
-    if (end >= 2 && utf16Bom(bytes)) return false
-    return (0 until end).any { bytes[it] == 0.toByte() }
-}
-
-private fun utf16Bom(bytes: ByteArray): Boolean {
-    val first = bytes[0].toInt() and UTF16_LE
-    val second = bytes[1].toInt() and UTF16_LE
-    return (first == UTF16_LE && second == UTF16_BE) ||
-        (first == UTF16_BE && second == UTF16_LE)
-}
-
+    fun binary(bytes: ByteArray, length: Int): Boolean {
+        val end = length.coerceIn(0, bytes.size)
+        return ReaderHeader.binary(if (end == bytes.size) bytes else bytes.copyOf(end))
+    }
 }

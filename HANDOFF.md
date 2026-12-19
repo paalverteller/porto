@@ -1,7 +1,151 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 43 applied. **Next patch number: 44.**
+State after patch 44. Version `0.9.0-beta`. Patches 1 to 44 applied. **Next patch number: 45.**
 Rules for agents and the patch workflow: `AGENTS.md`.
+
+<!-- porto-patch: 44 -->
+
+## Patch 44 - Reader integrity and bounded resource foundation
+
+Reviewed source revision: c8099747eb630389b84e1105ee12b7d8e46e662a.
+
+This patch groups related reader foundation work. It does not certify
+completion of Sprint 01 or authorize production engine migration.
+
+### Baseline evidence
+
+The owner supplied a successful manual debug summary for build 22:
+
+- :app:assembleDebug succeeded.
+- :core:model:test and :app:testDebugUnitTest succeeded.
+- The combined lint and detekt invocation succeeded.
+- Release runtime dependency resolution succeeded.
+- APK minSdk 30, targetSdk 36, debug version 0.9.0-beta-debug (22).
+- The reported APK permission was the application-specific receiver permission.
+- 16 KB alignment reported OK.
+- Placeholder application identity and empty certificate fields remain.
+- The pasted summary did not identify the exact workflow commit or test totals.
+  The subsequent source context established c809974 as the pushed baseline.
+
+None of these results are evidence for patch 44.
+
+### S01-04 - Room snapshot integrity
+
+- Room transactions serialize related metadata changes.
+- Snapshot retirement occurs after successful database commit.
+- Only private UUID snapshot keys are eligible for retirement.
+- Live references are checked before deleting a redundant snapshot.
+- Incoming full identities and existing candidate snapshots are validated.
+- The oldest document identity and position survive a full-content merge.
+- User pin state is retained across merges.
+- Position and user pin updates use targeted SQL.
+- Automatic pins remain independent of user pins.
+- The existing 1 GiB BridgePolicy cap is retained.
+- The older DECISIONS description of 1.5 GB conflicts with SPEC and code.
+- Missing snapshot references can be reconciled without deleting metadata.
+- Library identity uses URI within the LIBRARY document kind.
+- Changed library content resets reading progress.
+- QUICK identities do not permanently collapse independent opens.
+
+Conservative deviation: QUICK matches remain separate until full identity
+is available. This avoids irreversible false merges at the cost of temporary
+duplicate rows. A fingerprint mismatch counter is still pending.
+
+Room entity layout, database version and exportSchema remain unchanged.
+No destructive migration is introduced.
+
+The repository has not been connected to the interim production viewer.
+
+Remaining recovery work: ownership-aware cold-start orphan reconciliation,
+retirement retry after process death, active snapshot lease tracking and
+reviewed schema artifacts from the KSP build.
+
+### S01-05 - Bounded ingestion foundation
+
+- Shared bounded header reads handle short reads and invalid zero-byte reads.
+- Stream copies enforce limits before writing and preserve SHA-256 streaming.
+- Snapshot output is flushed, synced, closed and then renamed.
+- Free-space reserve and wrapped ENOSPC checks are applied.
+- Private snapshot temporary files have unconditional cleanup paths.
+- The experimental ingestor no longer opens a second provider stream to hash
+  a small document and no longer uses unbounded readBytes.
+- Known-size eligible experimental ingestion spools from the inspected stream.
+- Experimental text ingestion creates a durable bounded private snapshot.
+- Active sharing has a 512 MiB hard limit and cancellation checkpoints.
+
+Incomplete: the experimental ingestor is intentionally not Hilt-bound to
+DocumentIngestor. It is not a fast asynchronous production implementation.
+Persisted grants, unknown-size pipe lifecycle, progress UI, timeout fallback,
+application-scope snapshots and seekable FileSource remain pending.
+
+The interim public-copy path still exists. It can reopen a source after a
+failed public copy and may publish a copy before complete format validation.
+Approval is still required before replacing automatic public history copies
+with private snapshots. No shared-file deletion was reintroduced.
+
+### S01-06 - Reader routing and resource safety
+
+- Shared format sniffing now rejects compound spreadsheets disguised as CSV.
+- Ordinary ZIP archives are not treated as confirmed EPUB files.
+- PDF signature recognition takes precedence over misleading filenames.
+- Existing Office extraction remains reachable through an explicit interim
+  compatibility adapter. The original scope discrepancy remains unresolved.
+- Binary checks and text charset detection are shared.
+- Markdown and HTML remain plain source.
+- FB2 is no longer advertised as an internally rendered format.
+- Text virtual-line splitting handles CRLF and surrogate boundaries.
+- PDF rendering has a three-million-pixel per-page limit.
+- PDF renderer ownership and failed-open cleanup were tightened.
+- PDF signing checks cancellation between pages and releases bitmaps.
+- Office and EPUB archives receive expansion checks and bounded entry reads.
+- XML iteration enforces the existing maximum depth.
+
+The active text reader remains a bounded 2 MiB preview. It is not yet the
+streaming indexed production engine. The PDF budget is per bitmap, not a
+complete aggregate memory budget. Device quality and performance are pending.
+
+See docs/reader/capabilities.md for the actual compatibility inventory.
+
+### S01-07 - Measurements and verification
+
+- tools/reader_fixtures.py creates deterministic synthetic fixtures on demand.
+- docs/reader/verification.md records the measurement and retention protocol.
+- Manual debug now builds the instrumentation APK, reports JVM XML totals
+  and enforces the existing permission allowlist on the built debug APK.
+- Manual-only trigger policy is unchanged.
+- No release workflow, permission, dependency or SDK change.
+
+New suites:
+
+- ReaderFoundationTest: routing, bounded reads, copy limits, charset,
+  fingerprint, storage reserve and virtual-line regressions.
+- ReaderResourceTest: PDF budgets, compatibility routing and sharing.
+- ArchiveSafetyTest: bounded archive reads and expansion rejection.
+- SnapshotIntegrityTest: real Room operations with isolated test storage.
+- OfflineManifestTest: runtime manifest permission inspection.
+
+Instrumented tests are compiled by the debug workflow, not executed there.
+
+### Acceptance status
+
+Android compilation, JVM execution, instrumentation execution, lint, detekt,
+APK permission enforcement, real providers, device performance and visual
+acceptance for patch 44: UNVERIFIED.
+
+PENDING_HUMAN_REVIEW:
+
+1. Run Android debug on the patch 44 commit and inspect the full summary.
+2. Execute the instrumentation suite on disposable Android devices.
+3. Verify signed export retention using isolated synthetic documents.
+4. Verify cancellation against real provider pipes.
+5. Decide the public-copy migration and existing Office compatibility policy.
+6. Review performance measurements before reader UI or engine migration.
+
+The HIGH distribution hold remains until retention is verified on a device.
+Do not test destructive scenarios against irreplaceable documents.
+
+S01-08 production design work was not started. Existing visual tokens and
+layout remain unchanged pending the required human review.
 
 <!-- porto-patch: 43 -->
 
@@ -440,3 +584,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 41 | CI: simpler `debug.yml` (no `run_checks`, no id step) and `release.yml` (one version check) |
 | 42 | Product and engineering audit; Sprint 01 Reader Foundation and Trust; HIGH retention finding recorded |
 | 43 | Reader safety: protect public exports, validate incoming documents, isolate reader workspaces and add regression tests |
+| 44 | Transactional snapshot integrity, bounded reader I/O, format routing, PDF and archive safeguards, tests and fixtures |

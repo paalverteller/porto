@@ -60,6 +60,24 @@ data class MetricEntity(
 
 @Dao
 interface DocumentDao {
+    @Query("UPDATE documents SET positionJson = :position, progress = :progress, autoPinned = :autoPin WHERE documentId = :id")
+    suspend fun updatePosition(id: Long, position: String, progress: Float, autoPin: Boolean)
+
+    @Query("UPDATE documents SET pinned = :pinned WHERE documentId = :id")
+    suspend fun updateUserPin(id: Long, pinned: Boolean)
+
+    @Query("UPDATE documents SET autoPinned = :pinned WHERE documentId = :id")
+    suspend fun updateAutoPin(id: Long, pinned: Boolean)
+
+    @Query("SELECT * FROM documents WHERE kind = 'LIBRARY' AND uri = :uri ORDER BY createdAt, documentId LIMIT 1")
+    suspend fun libraryByUri(uri: String): DocumentEntity?
+
+    @Query("SELECT COUNT(*) FROM documents WHERE spoolKey = :key")
+    suspend fun referenceCount(key: String): Int
+
+    @Query("SELECT spoolKey FROM documents WHERE spoolKey IS NOT NULL")
+    suspend fun liveKeys(): List<String>
+
     @Query("SELECT * FROM documents")
     suspend fun all(): List<DocumentEntity>
 
@@ -69,7 +87,7 @@ interface DocumentDao {
     @Query("SELECT * FROM documents WHERE documentId = :id")
     suspend fun get(id: Long): DocumentEntity?
 
-    @Query("SELECT * FROM documents WHERE fingerprint = :fingerprint ORDER BY createdAt ASC")
+    @Query("SELECT * FROM documents WHERE fingerprint = :fingerprint ORDER BY createdAt ASC, documentId ASC")
     suspend fun byFingerprint(fingerprint: String): List<DocumentEntity>
 
     @Query("SELECT * FROM documents WHERE uri = :uri ORDER BY lastOpenedAt DESC LIMIT 1")
@@ -81,7 +99,7 @@ interface DocumentDao {
     @Query("DELETE FROM documents WHERE documentId = :id")
     suspend fun delete(id: Long)
 
-    @Query("SELECT * FROM documents WHERE autoPinned = 1 ORDER BY lastOpenedAt ASC")
+    @Query("SELECT * FROM documents WHERE autoPinned = 1 ORDER BY lastOpenedAt ASC, documentId ASC")
     suspend fun autoPinnedOldest(): List<DocumentEntity>
 
     @Query("SELECT * FROM documents WHERE kind = 'LIBRARY' AND pinned = 0 ORDER BY lastOpenedAt ASC")

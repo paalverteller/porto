@@ -2,7 +2,6 @@ package com.example.viewer.ui
 
 import android.net.Uri
 import org.xmlpull.v1.XmlPullParser
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
@@ -18,7 +17,6 @@ internal object EpubReader {
     private const val CONTAINER_PATH = "META-INF/container.xml"
     private const val MAX_PART_BYTES = 8 * 1024 * 1024
     private const val MAX_TOTAL_BYTES = 120L * 1024 * 1024
-    private const val BUFFER_BYTES = 8192
 
     private class PackageInfo(val items: Map<String, String>, val spine: List<String>)
 
@@ -34,7 +32,10 @@ internal object EpubReader {
         var truncated = false
         var left = MAX_TOTAL_BYTES
         for (entry in chapters) {
-            if (blocks.size >= MAX_OFFICE_BLOCKS || left <= 0) break
+            if (blocks.size >= MAX_OFFICE_BLOCKS || left <= 0) {
+                truncated = true
+                break
+            }
             val bytes = readEntry(zip, entry, minOf(MAX_PART_BYTES.toLong(), left).toInt())
             if (bytes == null) {
                 truncated = true
@@ -108,16 +109,6 @@ internal object EpubReader {
     }
 
     // Null when the part is bigger than [max] bytes.
-    private fun readEntry(zip: ZipFile, entry: ZipEntry, max: Int): ByteArray? {
-        val out = ByteArrayOutputStream()
-        val buffer = ByteArray(BUFFER_BYTES)
-        zip.getInputStream(entry).use { input ->
-            var n = input.read(buffer)
-            while (n >= 0 && out.size() <= max) {
-                out.write(buffer, 0, n)
-                n = input.read(buffer)
-            }
-        }
-        return if (out.size() <= max) out.toByteArray() else null
-    }
+    private fun readEntry(zip: ZipFile, entry: ZipEntry, max: Int): ByteArray? =
+        ArchiveSafety.read(zip, entry, max)
 }
