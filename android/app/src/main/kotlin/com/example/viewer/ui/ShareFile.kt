@@ -13,7 +13,7 @@ import java.io.File
 import java.io.IOException
 import java.util.Locale
 
-private const val SHARE_DIR = "shared"
+
 private const val MAX_NAME = 120
 private const val MAX_EXT = 10
 private const val FALLBACK_NAME = "document"
@@ -26,9 +26,7 @@ private val BAD_NAME_CHARS = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
 // permission the original address came with.
 internal fun prepareShare(context: Context, source: Uri, name: String): ShareEvent {
     return try {
-        val dir = File(context.cacheDir, SHARE_DIR)
-        dir.deleteRecursively()
-        dir.mkdirs()
+        val dir = ReaderWorkspace.shareDirectory(context.cacheDir)
         val file = File(dir, safeFileName(name))
         val input = context.contentResolver.openInputStream(source) ?: return ShareEvent.Failed
         input.use { from -> file.outputStream().use { to -> from.copyTo(to) } }

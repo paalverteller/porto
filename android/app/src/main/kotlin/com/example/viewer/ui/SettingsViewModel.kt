@@ -45,7 +45,17 @@ class SettingsViewModel @Inject constructor(
         cleanMutable.value = CleanState.Cleaning
         viewModelScope.launch {
             val started = SystemClock.elapsedRealtime()
-            val freed = withContext(io) { runCatching { cleaner.clean() }.getOrDefault(0L) }
+            val freed = withContext(io) {
+                try {
+                    cleaner.clean()
+                } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+                    throw cancelled
+                } catch (expected: java.io.IOException) {
+                    0L
+                } catch (expected: SecurityException) {
+                    0L
+                }
+            }
             val rest = MIN_SHOWN_MS - (SystemClock.elapsedRealtime() - started)
             if (rest > 0) delay(rest)
             cleanMutable.value = CleanState.Done(freed)

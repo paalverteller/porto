@@ -25,13 +25,11 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   no saved signature the button offers to create one.
 - Settings > Signature: draw a signature with a finger on a white pad; it is saved as a transparent PNG in the app-private
   storage (`filesDir/signature.png`) and can be changed or deleted. It is a picture of a signature, not a digital signature.
-- Settings > Storage > Clean up: deletes Porto's cache (share copies, PDF and office work files, reports) and copies in
-  `Documents/Porto-files` that no Recent entry uses. Recent files and signed copies are kept. While it runs a row of bars
-  pulses; the freed size then counts up. It cannot touch other apps or the system.
+- Settings > Storage > Clean up: removes expired managed reader work files only. Public documents are preserved.
 - Color scheme Porto Rooftops (terracotta page background `#E2A58B`, dark brown text, brick-red accent). The contrast of
   every pair is checked by `SchemeContrastTest`.
 - Porto-files: every opened file is copied into the app-private folder `Porto-files` (`PortoFiles.kt`, up to 100 MB per
-  file). The history entry points at the copy. Copies of entries that leave the history are deleted.
+  file). The history entry points at the copy. Published copies are preserved when entries leave the history.
 - Settings screen (button above Open file): theme from a dropdown (device, light, dark) and color scheme (page
   background of the light theme: White Sail `#FFFFFF`, Quiet Harbor `#8CB2F2`, Dockside Sunset `#FFDECC`). Every scheme
   sets its own text, card and outline colors; `SchemeContrastTest` checks the contrast. New design-system control
@@ -120,6 +118,9 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
   the patch runner rules; `DECISIONS.md` and `BUILD_REPORT.md` no longer name `com.example.viewer` as the application id.
 
 ### Fixed
+- Reader safety (patch 43): preserve published documents during history removal, eviction, failed reopening and cleanup. Existing signed and legacy copies are preserved.
+- Validate incoming document authorities before provider access and handle unavailable metadata safely.
+- Isolate PDF, Office, signing and sharing workspaces. Count only successfully deleted temporary files.
 - EPUB reader: the manifest condition was split into a helper so that detekt (`ComplexCondition`) passes again.
 - Signature pad: the app crashed with "List is empty" on the first finger movement (the stroke was read back
   before the screen had been redrawn). The stroke in progress is now kept inside the gesture handler.

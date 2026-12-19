@@ -1,21 +1,27 @@
 package com.example.viewer.ui
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.provider.OpenableColumns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.viewer.core.io.IoDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,192 +56,172 @@ class ViewerViewModel @Inject constructor(
     @IoDispatcher private val io: CoroutineDispatcher,
     private val historyStore: HistoryStore,
     private val portoFiles: PortoFiles,
+    private val intake: DocumentIntake,
     private val pdfSigner: PdfSigner,
     private val signatureStore: SignatureStore,
 ) : ViewModel() {
     private val mutable = MutableStateFlow<ViewerState>(ViewerState.Idle)
     val state: StateFlow<ViewerState> = mutable.asStateFlow()
     val history: StateFlow<List<HistoryEntry>> = historyStore.entries
+    private val requests = ReaderRequests()
     private var job: Job? = null
-    private val shareChannel = Channel<ShareEvent>(Channel.BUFFERED)
+    private var shareJob: Job? = null
+    private var signJob: Job? = null
+
+    private val shareChannel = Channel<Pair<Long, ShareEvent>>(Channel.BUFFERED)
     val shareEvents: Flow<ShareEvent> = shareChannel.receiveAsFlow()
-    private val signMutable = MutableStateFlow(false)
+    .filter { requests.current(it.first) }
+    .map { it.second }
+
+private val signMutable = MutableStateFlow(false)
     val signing: StateFlow<Boolean> = signMutable.asStateFlow()
-    private val signChannel = Channel<SignEvent>(Channel.BUFFERED)
+
+    private val signChannel = Channel<Pair<Long, SignEvent>>(Channel.BUFFERED)
     val signEvents: Flow<SignEvent> = signChannel.receiveAsFlow()
+    .filter { requests.current(it.first) }
+    .map { it.second }
 
-    fun open(uri: Uri) {
-        job?.cancel()
-        releasePdf()
-        mutable.value = ViewerState.Loading
-        job = viewModelScope.launch {
-            mutable.value = withContext(io) { openTracked(uri) }
+fun open(uri: Uri) {
+    open(uri, 0)
+}
+
+fun open(uri: Uri, intentFlags: Int) {
+    val request = requests.next()
+    cancelOperations()
+    releasePdf()
+    mutable.value = ViewerState.Loading
+    job = viewModelScope.launch {
+        openRequest(uri, intentFlags, request)
+    }
+}
+
+fun close() {
+    requests.next()
+    cancelOperations()
+    releasePdf()
+    mutable.value = ViewerState.Idle
+}
+
+fun clearHistory() {
+    viewModelScope.launch {
+        withContext(io) { historyStore.clear() }
+    }
+}
+
+private fun cancelOperations() {
+    job?.cancel()
+    shareJob?.cancel()
+    signJob?.cancel()
+    signMutable.value = false
+}
+
+private suspend fun openRequest(source: Uri, flags: Int, request: Long) {
+    var pending: ViewerState? = null
+    var delivered = false
+    try {
+        withContext(io) {
+            pending = openTracked(source, flags, request)
+        }
+        currentCoroutineContext().ensureActive()
+        if (requests.current(request)) {
+            mutable.value = pending ?: ViewerState.Failed
+            delivered = true
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (expected: Exception) {
+        if (requests.current(request)) mutable.value = ViewerState.Failed
+    } finally {
+        if (!delivered) {
+            (pending as? ViewerState.Pdf)?.pages?.let { closePages(it) }
         }
     }
+}
 
-    fun close() {
-        job?.cancel()
-        releasePdf()
-        mutable.value = ViewerState.Idle
-    }
-
-    fun clearHistory() {
-        viewModelScope.launch { withContext(io) { historyStore.clear() } }
-    }
-
-    // Sign button: writes a signed copy of the open PDF into Porto-files; the screen then opens it.
-    fun signCurrent(placement: SignaturePlacement) {
-        val current = mutable.value as? ViewerState.Pdf ?: return
-        val signature = signatureStore.signature.value ?: return
-        if (signMutable.value) return
-        signMutable.value = true
-        viewModelScope.launch {
-            val event = withContext(io) { writeSigned(current.uri, current.name, signature, placement) }
-            signMutable.value = false
-            signChannel.send(event)
+private suspend fun openTracked(source: Uri, flags: Int, request: Long): ViewerState {
+    val task = currentCoroutineContext()
+    task.ensureActive()
+    if (!intake.accepts(source)) return ViewerState.Failed
+    val name = intake.name(source)
+    val mime = intake.mime(source)
+    task.ensureActive()
+    val target = copyIntoPortoFiles(source, name) { task.ensureActive() } ?: source
+    task.ensureActive()
+    val result = load(target, name, mime)
+    var transferred = false
+    try {
+        task.ensureActive()
+        if (!requests.current(request)) throw CancellationException("Replaced reader request")
+        val persistable = target == source && hasPersistableRead(flags)
+        trackHistory(target, name, result, persistable) {
+            task.isActive && requests.current(request)
         }
-    }
-
-    // The PDF is copied to a real file first (the renderer needs one), then written page by page.
-    private fun writeSigned(source: Uri, name: String, signature: Bitmap, placement: SignaturePlacement): SignEvent {
-        val input = File(File(context.cacheDir, "sign"), "input.pdf")
-        return try {
-            val stream = context.contentResolver.openInputStream(source) ?: return SignEvent.Failed
-            if (!copyLimited(stream, input, MAX_SIGN_BYTES)) return SignEvent.Failed
-            val saved = portoFiles.saveNew(signedName(name), "application/pdf") { out ->
-                pdfSigner.sign(input, signature, placement, out)
-            }
-            if (saved != null) SignEvent.Saved(saved) else SignEvent.Failed
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            SignEvent.Failed
-        } finally {
-            input.delete()
-        }
-    }
-
-    private fun signedName(name: String): String = name.substringBeforeLast('.', name) + "-signed.pdf"
-
-    // Share button: copy the file on the IO dispatcher, then let the screen open the share sheet.
-    fun share(source: Uri, name: String) {
-        viewModelScope.launch { shareChannel.send(withContext(io) { prepareShare(context, source, name) }) }
-    }
-
-    // Runs on the IO dispatcher. The file is copied into the Porto-files folder first, so its history entry still opens
-    // after a restart; when the copy is not possible the original address is used, as before. A file that cannot be
-    // opened any more (deleted, no permission) leaves the history and its copy is removed.
-    private fun openTracked(source: Uri): ViewerState {
-        val name = displayName(source)
-        val hint = mimeOf(source)
-        val target = copyIntoPortoFiles(source, name) ?: source
-        val result = load(target, hint)
-        trackHistory(target, name, result)
+        task.ensureActive()
+        transferred = true
         return result
+    } finally {
+        if (!transferred) (result as? ViewerState.Pdf)?.pages?.let { closePages(it) }
+    }
+}
+
+private fun hasPersistableRead(flags: Int): Boolean {
+    val required = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+    return flags and required == required
+}
+
+    private fun copyIntoPortoFiles(
+        source: Uri,
+    name: String,
+    checkpoint: () -> Unit,
+): Uri? =
+    try {
+        portoFiles.copyIn(source, name, checkpoint)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (expected: IOException) {
+        null
+    } catch (expected: RuntimeException) {
+        null
     }
 
-    private fun mimeOf(uri: Uri): String? =
-        try {
-            context.contentResolver.getType(uri)
-        } catch (expected: RuntimeException) {
-            null
+private fun trackHistory(
+    uri: Uri,
+    name: String,
+    result: ViewerState,
+    persistable: Boolean,
+    current: () -> Boolean,
+) {
+    try {
+        when (result) {
+            ViewerState.Failed -> historyStore.remove(uri, current)
+            is ViewerState.External -> Unit
+            else -> historyStore.record(uri, name, persistable, current)
         }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (expected: RuntimeException) {
+        // An unavailable history store must not invalidate an open reader.
+    }
+}
 
-    private fun copyIntoPortoFiles(source: Uri, name: String): Uri? =
-        try {
-            portoFiles.copyIn(source, name)
-        } catch (expected: RuntimeException) {
-            null
+private suspend fun load(uri: Uri, displayName: String, mimeHint: String?): ViewerState {
+    return try {
+        val mime = mimeHint ?: intake.mime(uri)
+        val ext = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        when {
+            isPdf(ext, mime) -> openPdf(uri, displayName)
+            isOffice(ext, mime) -> openOffice(uri, displayName)
+            unsupportedMime(mime, ext) -> ViewerState.External(uri, displayName, mime)
+            isTextLike(ext, mime) -> openText(uri, displayName, mime, ext)
+            else -> ViewerState.External(uri, displayName, mime)
         }
-
-    private fun trackHistory(uri: Uri, name: String, result: ViewerState) {
-        try {
-            if (result == ViewerState.Failed) {
-                historyStore.remove(uri)
-                portoFiles.delete(uri)
-            } else {
-                historyStore.record(uri, name)
-            }
-        } catch (expected: RuntimeException) {
-            // History is a convenience: it must never stop a file from opening.
-        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (expected: Exception) {
+        ViewerState.Failed
     }
-
-    private fun load(uri: Uri, mimeHint: String?): ViewerState {
-        return try {
-            val resolver = context.contentResolver
-            val mime = mimeHint ?: resolver.getType(uri)
-            val name = displayName(uri)
-            val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-            if (isPdf(ext, mime)) return openPdf(uri, name)
-            if (isOffice(ext, mime)) return openOffice(uri, name)
-            if (!isTextLike(ext, mime)) return ViewerState.External(uri, name, mime)
-            val buffer = ByteArray(MAX_BYTES + 1)
-            var read = 0
-            val stream = resolver.openInputStream(uri) ?: return ViewerState.Failed
-            stream.use { input ->
-                while (read < buffer.size) {
-                    val n = input.read(buffer, read, buffer.size - read)
-                    if (n < 0) break
-                    read += n
-                }
-            }
-            val text = String(buffer, 0, minOf(read, MAX_BYTES), Charsets.UTF_8)
-            val lines = text.lineSequence()
-                .flatMap { line -> if (line.isEmpty()) sequenceOf("") else line.chunked(MAX_LINE).asSequence() }
-                .toList()
-            ViewerState.Text(uri, name, lines, ext in MONO_EXT, read > MAX_BYTES)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            ViewerState.Failed
-        }
-    }
-
-    private fun isOffice(ext: String, mime: String?): Boolean =
-        ext == "docx" || ext == "odt" || ext == "epub" || (mime != null && mime in OFFICE_MIMES)
-
-    // The zip reader needs a file; the copy is deleted as soon as the text has been extracted.
-    private fun openOffice(uri: Uri, name: String): ViewerState {
-        val file = File(File(context.cacheDir, "office"), "document.zip")
-        val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
-        return try {
-            if (copyLimited(input, file, MAX_OFFICE_FILE_BYTES)) ViewerState.Doc(uri, name, OfficeReader.read(file)) else ViewerState.Failed
-        } catch (e: IOException) {
-            ViewerState.Failed
-        } finally {
-            file.delete()
-        }
-    }
-
-    private fun isPdf(ext: String, mime: String?): Boolean = ext == "pdf" || mime == "application/pdf"
-
-    // PdfRenderer needs a seekable file; some providers only hand out a pipe, so the PDF is copied to the cache first.
-    private fun openPdf(uri: Uri, name: String): ViewerState {
-        val dir = File(context.cacheDir, "pdf")
-        dir.listFiles()?.forEach { it.delete() }
-        dir.mkdirs()
-        val file = File(dir, "view.pdf")
-        val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
-        input.use { source -> file.outputStream().use { target -> source.copyTo(target) } }
-        return try {
-            ViewerState.Pdf(uri, name, PdfPages.open(file, io))
-        } catch (e: SecurityException) {
-            file.delete()
-            ViewerState.PdfProtected(uri, name)
-        } catch (e: IOException) {
-            file.delete()
-            ViewerState.Failed
-        }
-    }
-
-    private fun releasePdf() {
-        (mutable.value as? ViewerState.Pdf)?.pages?.close()
-    }
-
-    override fun onCleared() {
-        releasePdf()
-    }
+}
 
     private fun isTextLike(ext: String, mime: String?): Boolean {
         if (ext in TEXT_EXT) return true
@@ -243,20 +229,198 @@ class ViewerViewModel @Inject constructor(
         return mime.startsWith("text/") || mime in TEXT_MIME
     }
 
-    private fun displayName(uri: Uri): String {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (column >= 0) cursor.getString(column)?.let { return it }
-            }
+private fun unsupportedMime(mime: String?, ext: String): Boolean =
+    mime == "text/vcard" || mime == "text/calendar" ||
+        (mime == "application/vnd.ms-excel" && ext != "csv")
+
+private suspend fun openText(
+    uri: Uri,
+    name: String,
+    mime: String?,
+    ext: String,
+): ViewerState {
+    val task = currentCoroutineContext()
+    val buffer = ByteArray(MAX_BYTES + 1)
+    var read = 0
+    val stream = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
+    stream.use { input ->
+        while (read < buffer.size) {
+            task.ensureActive()
+            val count = input.read(buffer, read, buffer.size - read)
+            if (count < 0) break
+            if (count == 0) throw IOException("Invalid provider read")
+            read += count
         }
-        return uri.lastPathSegment.orEmpty()
     }
+    task.ensureActive()
+    if (IncomingPolicy.binary(buffer, read)) return ViewerState.External(uri, name, mime)
+    val charset = textCharset(buffer, read)
+    val text = String(buffer, 0, minOf(read, MAX_BYTES), charset)
+        .removePrefix("\uFEFF")
+    val lines = text.lineSequence()
+        .flatMap { line -> if (line.isEmpty()) sequenceOf("") else line.chunked(MAX_LINE).asSequence() }
+        .onEach { task.ensureActive() }
+        .toList()
+    return ViewerState.Text(uri, name, lines, ext in MONO_EXT, read > MAX_BYTES)
+}
+
+private fun textCharset(buffer: ByteArray, length: Int): java.nio.charset.Charset =
+    when {
+        length < 2 -> Charsets.UTF_8
+        buffer[0] == 0xff.toByte() && buffer[1] == 0xfe.toByte() -> Charsets.UTF_16LE
+        buffer[0] == 0xfe.toByte() && buffer[1] == 0xff.toByte() -> Charsets.UTF_16BE
+        else -> Charsets.UTF_8
+    }
+
+private fun isOffice(ext: String, mime: String?): Boolean =
+    ext in OFFICE_EXT || (mime != null && mime in OFFICE_MIMES)
+
+private suspend fun openOffice(uri: Uri, name: String): ViewerState {
+    val task = currentCoroutineContext()
+    val file = ReaderWorkspace.create(context.cacheDir, "office", ".zip")
+    return try {
+        val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
+        val copied = BoundedCopy.toFile(input, file, MAX_OFFICE_FILE_BYTES) { task.ensureActive() }
+        if (!copied) return ViewerState.Failed
+        task.ensureActive()
+        val document = OfficeReader.read(file)
+        task.ensureActive()
+        ViewerState.Doc(uri, name, document)
+    } finally {
+        file.delete()
+    }
+}
+
+private fun isPdf(ext: String, mime: String?): Boolean =
+    ext == "pdf" || mime == "application/pdf"
+
+private suspend fun openPdf(uri: Uri, name: String): ViewerState {
+    val task = currentCoroutineContext()
+    val file = ReaderWorkspace.create(context.cacheDir, "pdf", ".pdf")
+    var transferred = false
+    return try {
+        val input = context.contentResolver.openInputStream(uri) ?: return ViewerState.Failed
+        val copied = BoundedCopy.toFile(input, file, MAX_PDF_BYTES) { task.ensureActive() }
+        if (!copied) return ViewerState.Failed
+        task.ensureActive()
+        val pages = try {
+            PdfPages.open(file, io)
+        } catch (expected: SecurityException) {
+            return ViewerState.PdfProtected(uri, name)
+        }
+        transferred = true
+        ViewerState.Pdf(uri, name, pages)
+    } finally {
+        if (!transferred) file.delete()
+    }
+}
+
+fun share(source: Uri, name: String) {
+    val request = requests.snapshot()
+    shareJob?.cancel()
+    shareJob = viewModelScope.launch {
+        val event = try {
+            withContext(io) {
+                if (intake.accepts(source)) {
+                    prepareShare(context, source, name)
+                } else {
+                    ShareEvent.Failed
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (expected: Exception) {
+            ShareEvent.Failed
+        }
+        currentCoroutineContext().ensureActive()
+        if (requests.current(request)) shareChannel.send(request to event)
+    }
+}
+
+fun signCurrent(placement: SignaturePlacement) {
+    val current = mutable.value as? ViewerState.Pdf ?: return
+    val signature = signatureStore.signature.value ?: return
+    if (signMutable.value) return
+    val request = requests.snapshot()
+    signMutable.value = true
+    signJob = viewModelScope.launch {
+        try {
+            val event = withContext(io) {
+                writeSigned(current.uri, current.name, signature, placement)
+            }
+            currentCoroutineContext().ensureActive()
+            if (requests.current(request)) signChannel.send(request to event)
+        } finally {
+            if (requests.current(request)) signMutable.value = false
+        }
+    }
+}
+
+    private suspend fun writeSigned(
+        source: Uri,
+    name: String,
+    signature: Bitmap,
+    placement: SignaturePlacement,
+): SignEvent {
+    val task = currentCoroutineContext()
+    var inputFile: File? = null
+    return try {
+        val input = ReaderWorkspace.create(context.cacheDir, "sign", ".pdf")
+        inputFile = input
+        val stream = context.contentResolver.openInputStream(source) ?: return SignEvent.Failed
+        val copied = BoundedCopy.toFile(stream, input, MAX_SIGN_BYTES) { task.ensureActive() }
+        if (!copied) return SignEvent.Failed
+        task.ensureActive()
+        val saved = portoFiles.saveNew(signedName(name), "application/pdf") { output ->
+            task.ensureActive()
+            val written = pdfSigner.sign(input, signature, placement, output)
+            task.ensureActive()
+            written
+        }
+        if (saved != null) SignEvent.Saved(saved) else SignEvent.Failed
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (expected: Exception) {
+        SignEvent.Failed
+    } finally {
+        inputFile?.delete()
+    }
+}
+
+private fun signedName(name: String): String =
+    name.substringBeforeLast('.', name) + "-signed.pdf"
+
+private fun releasePdf() {
+    (mutable.value as? ViewerState.Pdf)?.pages?.let { closePages(it) }
+}
+
+private fun closePages(pages: PdfPages) {
+    CoroutineScope(io).launch {
+        try {
+            pages.close()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (expected: IOException) {
+            // The reader has already relinquished this session.
+        } catch (expected: RuntimeException) {
+            // A renderer may already have been closed by Android.
+        }
+    }
+}
+
+override fun onCleared() {
+    requests.next()
+    cancelOperations()
+    releasePdf()
+    super.onCleared()
+}
 
     private companion object {
         const val MAX_BYTES = 2 * 1024 * 1024
         const val MAX_LINE = 2000
         const val MAX_SIGN_BYTES = 100L * 1024 * 1024
+        const val MAX_PDF_BYTES = 512L * 1024 * 1024
+        val OFFICE_EXT = setOf("docx", "odt", "epub")
         val TEXT_EXT = setOf(
             "txt", "log", "md", "markdown", "json", "xml", "csv", "tsv", "html", "htm", "xhtml",
             "yaml", "yml", "toml", "ini", "cfg", "conf", "srt", "vtt",

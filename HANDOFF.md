@@ -1,7 +1,102 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 42 applied. **Next patch number: 43.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 43 applied. **Next patch number: 44.**
 Rules for agents and the patch workflow: `AGENTS.md`.
+
+<!-- porto-patch: 43 -->
+
+## Patch 43 - Reader safety and session isolation
+
+Reviewed source baseline: 6e18d6a.
+
+The owner approved grouping Sprint 01 tasks S01-01 through S01-03.
+This patch is a safety implementation slice, not acceptance of every
+remaining ingestion, lifecycle or device requirement.
+
+### S01-01 - Permanent export protection
+
+- Recent history owns metadata, never public document deletion.
+- Clearing, removing and evicting entries does not delete files.
+- Failed reopening does not delete shared documents.
+- Public MediaStore storage is append-only.
+- Only the pending row created by the current write may be discarded.
+- Publication requires exactly one updated MediaStore row.
+- No public folder enumeration or automatic shared-file pruning.
+- Existing public copies and legacy unknown files are preserved.
+- Cleanup is restricted to recognized private reader workspaces.
+- Bytes are counted only after successful deletion.
+- Cleanup wording updated in RU and EN.
+
+Tradeoff: old shared copies can accumulate. The unused legacy preferences
+index remains untouched. Do not reintroduce shared-file pruning.
+Private managed snapshots require a separately approved migration.
+
+### S01-02 - Incoming documents
+
+- Validate content scheme and provider authority before provider access.
+- Resolve all own provider authorities, including compound declarations.
+- Reject malformed and ambiguous authorities.
+- Preserve incoming intent flags.
+- Safely handle inaccessible metadata and malformed provider results.
+- Protect the top-level opening operation against provider failures.
+- Detect binary data in text candidates and offer external fallback.
+- Handle the first stream of SEND_MULTIPLE.
+
+Remaining work: persistent EXTRA_TEXT ingestion and the remaining
+SEND_MULTIPLE attachment list require the document ingestion layer.
+The current fallback still may reopen a transient stream after a failed
+public copy. Complete single-consumption ingestion in S01-05.
+The current implementation is not full SPEC section 7.2 acceptance.
+
+### S01-03 - Session resources
+
+- Unique private PDF, Office and signing work files.
+- Distinct share directories for separate recipient operations.
+- Latest-request checks for reader state and buffered events.
+- Cancel replaced reader, sharing and signing jobs.
+- Release replaced PDF renderers on the injected IO dispatcher.
+- Bounded PDF work-file copies, maximum 512 MiB.
+- Failed or cancelled managed copies remove their own incomplete files.
+- Current-process managed workspaces are excluded from cleanup.
+- Earlier-process work files expire after one hour; managed share directories expire after seven days.
+- No recursive cleanup of the full application cache.
+
+Remaining work: provider-level cancellation of blocked native reads,
+complete renderer internals and signing cancellation instrumentation,
+and bounded sharing are not claimed by this patch.
+A delayed event may also require additional UI lifecycle testing.
+
+### Verification status
+
+The owner supplied successful Android debug output for 65dae00,
+not the reviewed source revision 6e18d6a. The reported run showed
+assembleDebug, core model tests, lint and detekt success. The application
+identity remains a placeholder; certificate fields were blank.
+Do not transfer that result to this revision.
+
+New app JVM suite: ReaderSafetyTest.
+Manual debug workflow now requests :app:testDebugUnitTest alongside
+the existing :core:model:test task.
+
+Android compilation, JVM execution, lint, detekt, APK permissions,
+real providers and device acceptance: UNVERIFIED until fresh evidence.
+
+PENDING_HUMAN_REVIEW:
+
+- Disposable signed PDF survives clear history, eviction, cleanup, restart, failed reopening and repeated signing.
+- Legacy unknown shared files remain byte-for-byte unchanged.
+- Rapid PDF, Office, text, share and signing transitions.
+- Revoked grants, incomplete metadata and malicious intent fixtures.
+- Active session cleanup and recipient access after another share.
+
+The HIGH distribution hold remains until retention is verified with
+isolated disposable fixtures. Never test destructive scenarios with
+the owner's irreplaceable files.
+
+Use the next patch number from the state line at the top of this file.
+Complete outstanding safety acceptance before unrelated feature work.
+
+The patch 42 notes below are retained as historical audit context.
 
 <!-- porto-patch: 42 -->
 
@@ -344,3 +439,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 40 | Release: empty `version` = automatic next version (`release-version.sh next`, `bump` input) |
 | 41 | CI: simpler `debug.yml` (no `run_checks`, no id step) and `release.yml` (one version check) |
 | 42 | Product and engineering audit; Sprint 01 Reader Foundation and Trust; HIGH retention finding recorded |
+| 43 | Reader safety: protect public exports, validate incoming documents, isolate reader workspaces and add regression tests |

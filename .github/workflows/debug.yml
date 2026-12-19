@@ -92,7 +92,7 @@ jobs:
       - name: Unit tests
         run: |
           chmod +x gradlew
-          ./gradlew :core:model:test --stacktrace
+          ./gradlew :core:model:test :app:testDebugUnitTest --stacktrace
       - name: Lint and detekt
         if: ${{ !cancelled() }}
         run: |

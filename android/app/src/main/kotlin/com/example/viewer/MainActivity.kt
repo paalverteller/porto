@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) {
-            readIncoming(intent)?.let(viewModel::open)
+            readIncoming(intent)?.let { uri -> viewModel.open(uri, intent.flags) }
         }
         setContent {
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
@@ -88,17 +88,34 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        readIncoming(intent)?.let(viewModel::open)
+        readIncoming(intent)?.let { uri -> viewModel.open(uri, intent.flags) }
     }
 
-    private fun readIncoming(intent: Intent?): Uri? {
-        if (intent == null) return null
-        return when (intent.action) {
+private fun readIncoming(intent: Intent?): Uri? {
+    if (intent == null) return null
+    return try {
+        when (intent.action) {
             Intent.ACTION_VIEW -> intent.data
-            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(
+                intent,
+                Intent.EXTRA_STREAM,
+                Uri::class.java,
+            )
+            Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(
+                intent,
+                Intent.EXTRA_STREAM,
+                Uri::class.java,
+            )?.firstOrNull()
             else -> null
         }
+    } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+        throw cancelled
+    } catch (expected: RuntimeException) {
+        null
     }
+}
+
+
 }
 
 @Composable
@@ -132,7 +149,11 @@ private fun PortoRoot(viewModel: ViewerViewModel, settingsViewModel: SettingsVie
     }
     var page by rememberSaveable { mutableStateOf(Page.Home) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) viewModel.open(uri)
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            viewModel.open(uri, flags)
+        }
     }
     val folderPicker = rememberLauncherForActivityResult(PickFromPortoFolder()) { uri ->
         if (uri != null) viewModel.open(uri)
