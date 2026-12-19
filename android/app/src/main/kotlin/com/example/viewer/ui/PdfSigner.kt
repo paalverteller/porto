@@ -77,27 +77,40 @@ class PdfSigner @Inject constructor() {
             try {
                 bitmap.eraseColor(Color.WHITE)
                 page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                val target = document.startPage(PdfDocument.PageInfo.Builder(width, height, index + 1).create())
-                try {
-                    val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-                    target.canvas.drawBitmap(bitmap, null, Rect(0, 0, width, height), paint)
-                    if (signature != null) {
-                        val box = RectF(
-                            placement.left * width,
-                            placement.top * height,
-                            (placement.left + placement.width) * width,
-                            (placement.top + placement.height) * height,
-                        )
-                        target.canvas.drawBitmap(signature, null, box, paint)
-                    }
-                } finally {
-                    document.finishPage(target)
-                }
+                val info = PdfDocument.PageInfo.Builder(width, height, index + 1).create()
+                drawSignedPage(document, info, bitmap, signature, placement)
             } finally {
                 bitmap.recycle()
             }
         } finally {
             page.close()
+        }
+    }
+
+    private fun drawSignedPage(
+        document: PdfDocument,
+        info: PdfDocument.PageInfo,
+        bitmap: Bitmap,
+        signature: Bitmap?,
+        placement: SignaturePlacement,
+    ) {
+        val target = document.startPage(info)
+        try {
+            val width = info.pageWidth
+            val height = info.pageHeight
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+            target.canvas.drawBitmap(bitmap, null, Rect(0, 0, width, height), paint)
+            if (signature != null) {
+                val box = RectF(
+                    placement.left * width,
+                    placement.top * height,
+                    (placement.left + placement.width) * width,
+                    (placement.top + placement.height) * height,
+                )
+                target.canvas.drawBitmap(signature, null, box, paint)
+            }
+        } finally {
+            document.finishPage(target)
         }
     }
 

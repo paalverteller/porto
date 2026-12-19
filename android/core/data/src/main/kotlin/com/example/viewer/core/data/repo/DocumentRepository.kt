@@ -271,27 +271,35 @@ class DocumentRepository @Inject constructor(
     private suspend fun validContent(file: File, size: Long, fingerprint: String): Boolean {
         if (size !in 0L..BridgePolicy.SNAPSHOT_LIMIT_BYTES) return false
         if (!file.isFile || file.length() != size) return false
-        val task = currentCoroutineContext()
         val digest = MessageDigest.getInstance("SHA-256")
         return try {
-            file.inputStream().buffered().use { input ->
-                val buffer = ByteArray(64 * 1024)
-                var remaining = size
-                while (remaining > 0) {
-                    task.ensureActive()
-                    val count = input.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
-                    if (count <= 0) return false
-                    digest.update(buffer, 0, count)
-                    remaining -= count
-                }
-                if (input.read() != -1) return false
-            }
-            task.ensureActive()
+            if (!digestSnapshotContent(file, size, digest)) return false
+            currentCoroutineContext().ensureActive()
             Fingerprints.full(Fingerprints.hex(digest.digest())) == fingerprint
         } catch (expected: IOException) {
             false
         } catch (expected: SecurityException) {
             false
+        }
+    }
+
+    private suspend fun digestSnapshotContent(
+        file: File,
+        size: Long,
+        digest: MessageDigest,
+    ): Boolean {
+        val task = currentCoroutineContext()
+        return file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            var remaining = size
+            while (remaining > 0) {
+                task.ensureActive()
+                val count = input.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
+                if (count <= 0) return false
+                digest.update(buffer, 0, count)
+                remaining -= count
+            }
+            input.read() == -1
         }
     }
 

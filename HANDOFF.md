@@ -1,7 +1,24 @@
 # Handoff
 
-State after patch 45. Version `0.9.0-beta`. Patches 1 to 45 applied. **Next patch number: 46.**
+State after patch 46. Version `0.9.0-beta`. Patches 1 to 46 applied. **Next patch number: 47.**
 Rules for agents and the patch workflow: `AGENTS.md`.
+
+<!-- porto-patch: 46 -->
+
+## Patch 46 - Reader quality gate repair
+
+- Extracted PDF target-page drawing into drawSignedPage.
+- Extracted bounded snapshot hashing into digestSnapshotContent.
+- Preserved resource cleanup and exception handling.
+- No Detekt suppressions or quality gate changes.
+
+Previous revision af9685f: APK assembled successfully; 99 JVM tests
+passed with zero failures, errors or skipped tests. The combined
+lint and Detekt job failed on two NestedBlockDepth findings.
+
+Patch 46 CI results are UNVERIFIED.
+Device retention acceptance and production visual approval remain pending.
+Broad distribution remains on hold.
 
 <!-- porto-patch: 45 -->
 
@@ -805,3 +822,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 43 | Reader safety: protect public exports, validate incoming documents, isolate reader workspaces and add regression tests |
 | 44 | Transactional snapshot integrity, bounded reader I/O, format routing, PDF and archive safeguards, tests and fixtures |
 | 45 | Premium reader design review, project presentation, documentation, quality criteria and engineering handoff |
+| 46 | Refactor PDF signing and snapshot validation to reduce nesting |

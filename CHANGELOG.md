@@ -3,6 +3,23 @@
 All notable changes to Porto are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix until 1.0.
 
+<!-- porto-patch: 46 -->
+
+## Patch 46 - Reader quality gate repair
+
+- Extracted PDF target-page drawing into drawSignedPage.
+- Extracted bounded snapshot hashing into digestSnapshotContent.
+- Preserved resource cleanup and exception handling.
+- No Detekt suppressions or quality gate changes.
+
+Previous revision af9685f: APK assembled successfully; 99 JVM tests
+passed with zero failures, errors or skipped tests. The combined
+lint and Detekt job failed on two NestedBlockDepth findings.
+
+Patch 46 CI results are UNVERIFIED.
+Device retention acceptance and production visual approval remain pending.
+Broad distribution remains on hold.
+
 <!-- porto-patch: 45 -->
 
 ## Patch 45 - Product presentation and engineering continuity
