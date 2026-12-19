@@ -55,3 +55,11 @@ repomix-output.*
 # --- Web preview caches ---
 .tanstack/
 web-preview/.tanstack/
+
+# Porto local maintenance artifacts
+/porto_context_*.py
+/porto_context_*.txt
+/porto_patch_*.py.bak
+/porto[0-9]*-diagnostic.txt
+/porto-maintenance-*.txt
+/__pycache__/

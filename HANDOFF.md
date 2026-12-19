@@ -1,7 +1,226 @@
 # Handoff
 
-State after patch 44. Version `0.9.0-beta`. Patches 1 to 44 applied. **Next patch number: 45.**
+State after patch 45. Version `0.9.0-beta`. Patches 1 to 45 applied. **Next patch number: 46.**
 Rules for agents and the patch workflow: `AGENTS.md`.
+
+<!-- porto-patch: 45 -->
+
+## Patch 45 - Product presentation and session handoff
+
+| Property | Value |
+|:---|:---|
+| Version | `0.9.0-beta` |
+| Engineering baseline | Patch 44 |
+| Current documentation revision | Patch 45 |
+| Next numbered patch | 46 |
+| Distribution | HOLD |
+| Production visual approval | PENDING HUMAN REVIEW |
+
+### Confirmed baseline
+
+`5beaf4a53cba8bfdd6388c249e2789fe0df1b7ed`
+
+Patch 44 was committed and pushed successfully to `main`.
+
+### Session summary
+
+Patch 42 recorded the engineering audit and reader-foundation sprint.
+
+Patch 43 established interim public-export protection, stricter
+incoming-document validation and reader-session isolation.
+
+The owner reported Android debug workflow 22 green after patch 43.
+The exact workflow SHA and detailed JVM totals were not supplied.
+
+Patch 44 established transactional snapshot foundations, bounded
+reader I/O, content routing and additional resource safeguards.
+
+Owner-supplied patch 44 execution output confirmed:
+
+- 34 planned source and documentation paths.
+- 49 new JVM tests prepared.
+- 19 instrumentation tests prepared.
+- 17 deterministic synthetic fixtures.
+- Successful UI literal check.
+- Successful CJK check.
+- Successful Git whitespace check.
+- Production manifest unchanged.
+- Dependency declarations unchanged.
+- Room schema version unchanged.
+- Push from `c809974` to `5beaf4a` completed.
+
+The patch script did not execute Gradle.
+
+No patch 44 Android workflow output was supplied before this handoff.
+
+> [!IMPORTANT]
+> Do not infer Android compilation or test success from the patch
+> application log.
+
+### Patch 45 scope
+
+- Refreshed the GitHub repository landing page.
+- Added project badges and documentation navigation.
+- Added implementation and verification status.
+- Added quality and release acceptance requirements.
+- Added a prioritized engineering roadmap.
+- Added maintenance and recovery documentation.
+- Added an isolated interactive premium reader design study.
+- Linked reader documentation to project status.
+- Preserved normative requirements and historical records.
+- Prepared conservative owner-operated local maintenance.
+
+Patch 45 does not change production Android source, dependencies,
+permissions, database migrations, application identity or quality gates.
+
+### Visual direction
+
+The proposed direction is **Quiet Editorial**.
+
+It prioritizes:
+
+- Immediate access to the current reading task.
+- Calm surfaces and strong typography.
+- A restrained home experience.
+- A bottom search and open capsule.
+- Reading-focused navigation.
+- Light, warm and dark visual studies.
+- Accessible sizing and reduced motion.
+
+Review:
+
+- [Design specification](docs/design/045-premium-reader.md)
+- [Interactive preview](docs/design/045-premium-reader.html)
+
+The HTML study uses synthetic content. It is not a production Android
+screenshot and does not establish shipped functionality.
+
+Production integration requires human visual acceptance and applicable
+document-retention clearance.
+
+### First task for the next engineering session
+
+Obtain the complete Android debug workflow result for the latest
+committed revision.
+
+Record:
+
+1. Exact GitHub Actions commit SHA.
+2. APK build result.
+3. JVM totals and individual failures.
+4. Instrumentation APK compilation.
+5. Android lint.
+6. Detekt.
+7. UI literal gate.
+8. CJK gate.
+9. Dependency gate.
+10. APK permission allowlist.
+11. APK identity and native-library facts.
+
+If a check fails, obtain the complete relevant error before writing
+a repair patch.
+
+Do not suppress failing checks.
+
+### Highest-priority acceptance work
+
+**A-01 remains a distribution hold.**
+
+Use disposable signed PDF exports and verify their digest survives:
+
+- Recent-history eviction.
+- Clear history.
+- Cleanup.
+- Restart.
+- Revoked grants.
+- Failed reopen.
+- Repeated signing.
+
+Unknown legacy public files must remain untouched.
+
+Preserve independent copies of all test exports.
+
+### Remaining reader-foundation risks
+
+Patch 44 is foundation work, not completion of the entire sprint.
+
+Review specifically:
+
+- Cross-instance snapshot retirement and reference ownership.
+- Recovery after interrupted snapshot publication.
+- Validation of existing snapshot content during reuse.
+- Concurrent identity merges and late position writes.
+- Reservation enforcement and ENOSPC behavior.
+- Unrecognized orphan files and safe reconciliation.
+- Real provider cancellation and blocked pipes.
+- One-shot and non-seekable source handling.
+- Library grants and retention policy.
+- Active public-copy behavior and initial opening latency.
+- Aggregate PDF memory consumption.
+- PDF renderer and signer lifecycle under cancellation.
+- Archive and XML limits with hostile input.
+- Streaming virtual text indexing and long physical lines.
+
+The developing Room repository and private ingestion path remain
+separate from the active interim reader.
+
+Do not connect unfinished ingestion architecture to production
+without the required acceptance work.
+
+### Owner decisions still pending
+
+- Production visual approval.
+- Managed private snapshots versus automatic public copies.
+- DOCX and ODT long-term scope.
+- HTML rendering policy.
+- Final release application identifier.
+- Release of the document-retention hold.
+
+### Engineering environment
+
+Owner workflow:
+
+- GitHub Codespaces.
+- Linux and Bash.
+- Python 3 standard library.
+- Manually triggered GitHub Actions builds.
+
+Deliver numbered, self-contained Python patch scripts.
+
+Keep scripts ASCII-only and LF-terminated.
+
+Use explicit paths when staging and committing.
+
+Disable Git pagers in automated scripts.
+
+Avoid nested Markdown code fences inside delivered Python code blocks.
+Generate Markdown fences using `chr(96) * 3` instead.
+
+Never assume previously delivered scripts have been executed.
+
+Never treat a prepared test as an executed test.
+
+### Repository references
+
+- [README](README.md)
+- [Documentation index](docs/INDEX.md)
+- [Current project status](docs/PROJECT_STATUS.md)
+- [Quality requirements](docs/QUALITY.md)
+- [Engineering roadmap](docs/ROADMAP.md)
+- [Repository maintenance](docs/MAINTENANCE.md)
+- [Reader capabilities](docs/reader/capabilities.md)
+- [Reader verification](docs/reader/verification.md)
+- [Engineering audit](docs/audits/042-product-engineering-audit.md)
+- [Reader-foundation sprint](docs/sprints/01-reader-foundation-and-trust.md)
+
+### Next patch
+
+The next numbered patch is **46**.
+
+Its exact scope depends on the latest Android workflow evidence.
+
+Prioritize verified failures and document integrity before introducing
+new production features.
 
 <!-- porto-patch: 44 -->
 
@@ -585,3 +804,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 42 | Product and engineering audit; Sprint 01 Reader Foundation and Trust; HIGH retention finding recorded |
 | 43 | Reader safety: protect public exports, validate incoming documents, isolate reader workspaces and add regression tests |
 | 44 | Transactional snapshot integrity, bounded reader I/O, format routing, PDF and archive safeguards, tests and fixtures |
+| 45 | Premium reader design review, project presentation, documentation, quality criteria and engineering handoff |

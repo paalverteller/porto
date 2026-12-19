@@ -54,3 +54,14 @@ corrupted archives, revoked grants, real messenger attachments and external
 chooser behavior on disposable devices.
 
 Resolve the existing Office scope discrepancy before engine migration.
+
+## Project references
+
+- [Current implementation status](../PROJECT_STATUS.md)
+- [Engineering quality requirements](../QUALITY.md)
+- [Product roadmap](../ROADMAP.md)
+- [Premium interface proposal](../design/045-premium-reader.md)
+- [Documentation index](../INDEX.md)
+
+The interface proposal does not add document-format support.
+Capability claims remain subject to implementation and verification.

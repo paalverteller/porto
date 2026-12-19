@@ -87,3 +87,17 @@ before any schema-changing migration.
 - Streaming text windows and byte-accurate sparse indexing.
 - Production reading-position lifecycle.
 - Physical device retention, memory and accessibility evidence.
+
+## Acceptance and evidence
+
+See [project quality requirements](../QUALITY.md) for the broader
+device acceptance checklist, evidence labels and release criteria.
+
+The document-retention acceptance hold remains in force until
+explicitly reviewed.
+
+Related documents:
+
+- [Current project status](../PROJECT_STATUS.md)
+- [Repository maintenance](../MAINTENANCE.md)
+- [Documentation index](../INDEX.md)

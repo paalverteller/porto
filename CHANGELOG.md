@@ -3,6 +3,37 @@
 All notable changes to Porto are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix until 1.0.
 
+<!-- porto-patch: 45 -->
+
+## Patch 45 - Product presentation and engineering continuity
+
+### Added
+
+- Premium reader visual proposal with an interactive offline preview.
+- Light, warm and dark appearance studies.
+- Project implementation and verification status.
+- Centralized documentation catalog.
+- Quality, device acceptance and release-readiness criteria.
+- Product and engineering roadmap.
+- Repository maintenance and recovery guidance.
+
+### Changed
+
+- Refreshed the GitHub landing page with project badges, product
+  positioning, format boundaries and engineering navigation.
+- Connected reader documentation to current verification requirements.
+- Updated engineering handoff and next-session priorities.
+
+### Preserved
+
+- Production application source and runtime behavior.
+- Application permissions and dependency declarations.
+- Existing database schema and security checks.
+- Historical engineering records and normative specification.
+- Document-retention distribution hold.
+
+The visual study is a review artifact, not a shipped Android redesign.
+
 ## [Unreleased]
 
 ### Added
