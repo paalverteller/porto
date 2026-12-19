@@ -6,6 +6,10 @@ Versions follow [Semantic Versioning](https://semver.org/) with a `-beta` suffix
 ## [Unreleased]
 
 ### Added
+- Engineering audit and Sprint 01 plan (patch 42): document-retention
+  risks, provider validation, session ownership, snapshot integrity,
+  large-file performance, format compatibility and premium reader UX.
+  Documentation only; no runtime fixes are claimed.
 - `tools/release.sh`: shows the latest release tag, proposes the next version (patch, minor, major, beta, rc, stable),
   checks it against every existing tag and starts the manual release workflow with `gh` (`--dry-run` builds without
   publishing). It refuses a dirty tree and a `main` that is not pushed. Tags are still created only by the workflow.

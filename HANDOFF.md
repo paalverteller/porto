@@ -1,7 +1,47 @@
 # Handoff
 
-State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 41 applied. **Next patch number: 42.**
+State as of 2026-12-08. Version `0.9.0-beta`. Patches 1 to 42 applied. **Next patch number: 43.**
 Rules for agents and the patch workflow: `AGENTS.md`.
+
+<!-- porto-patch: 42 -->
+
+## Current priority - Reader Foundation and Trust
+
+Patch 42 is a documentation-only engineering audit and sprint plan.
+
+Read these before the next runtime patch:
+
+- Product and engineering audit
+- Sprint 01
+
+HIGH - distribution hold: signed PDF exports and ordinary history
+copies share a public folder. History clearing, eviction, failed-open
+cleanup and pruning have deletion paths without a reliable permanent
+export classification. See audit A-01.
+
+Preserve existing shared documents. Do not run destructive tests
+against the owner's documents.
+
+The next proposed runtime patch is permanent export protection.
+Obtain owner acknowledgment of the HIGH finding before remediation.
+
+The current code also differs from the original SPEC in its Office
+support, public copies, HTML source handling, signature functionality
+and visual implementation. Resolve scope discrepancies explicitly.
+
+The earlier statement that the project has never compiled is historical:
+later patch notes record successful debug APK assembly. A fully green
+workflow for the current revision remains UNVERIFIED.
+
+The latest reader remains interim. Room, FileSource and the complete
+engine-based reading lifecycle are not integrated.
+
+The findings and sprint instructions are based on static source review.
+No current Android build, device test, performance measurement or
+visual acceptance is claimed by this patch.
+
+The older notes below are retained as history. The audit and current
+sprint take precedence over the old next-step list where they conflict.
 
 ## In one paragraph
 
@@ -303,3 +343,4 @@ the release notes in the Android Developer Console once the id and key are final
 | 39 | Fix: detekt `ComplexCondition` in `EpubReader.kt` (patches 34 to 36 compile; the debug APK built) |
 | 40 | Release: empty `version` = automatic next version (`release-version.sh next`, `bump` input) |
 | 41 | CI: simpler `debug.yml` (no `run_checks`, no id step) and `release.yml` (one version check) |
+| 42 | Product and engineering audit; Sprint 01 Reader Foundation and Trust; HIGH retention finding recorded |
